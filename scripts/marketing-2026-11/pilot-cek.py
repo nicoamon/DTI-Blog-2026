@@ -8,7 +8,8 @@ def heads(s): return [re.sub(r'\s+', ' ', h).strip() for h in re.findall(r'<h[1-
 def links(s): return re.findall(r'<a\b[^>]*>(.*?)</a>', s, re.S)
 def cells(s): return re.findall(r'<t[hd]\b[^>]*>(.*?)</t[hd]>', s, re.S)
 def keep(s):  # the WHOLE protected box (tags and text), not just its tag/class pair
-    return [m.group(0) for m in re.finditer(r'<(div|p)[^>]*class="[^"]*(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-links|dfig)[^"]*".*?</\1>', s, re.S)]
+    # Whole class token inside a class attribute only (like the PHP scripts): not dti-leadmagnet-cta-wrap, not data-class=.
+    return [m.group(0) for m in re.finditer(r'<(div|p)\b[^>]*(?<![\w-])class\s*=\s*["\'][^"\']*(?<![\w-])(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-links|dfig)(?![\w-])[^"\']*["\'].*?</\1>', s, re.S)]
 def text(s):  return html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'<!--.*?-->|<style.*?</style>', '', s, flags=re.S)))
 sys.stdout.reconfigure(encoding='utf-8')  # output has '±', '–': never depend on the locale
 if len(sys.argv) < 2: sys.exit('Usage: pilot-cek.py <dir-with-asli.html-and-baru.html> ...  (tanpa direktori = tidak ada yang diperiksa, bukan lulus)')
