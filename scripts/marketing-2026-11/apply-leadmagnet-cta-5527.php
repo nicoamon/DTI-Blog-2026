@@ -6,10 +6,13 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  "Titik Rawan yang Membuat Angka Meleset" (both headings are checked). Box title is a <strong>,
  *  so the outline is unchanged. Relative link, no UTM. Idempotent (marker class dti-leadmagnet-cta).
  *  humanizer: humanizer-amon@1.0.0
- *  wp eval-file <this file> --user=<admin> [dry] | rollback [dry] */
+ *  wp eval-file <this file> --user=<admin> [dry] | rollback [dry]   (+ `prod` outside staging, only with Nico's ACC) */
 $dry = in_array('dry', $args ?? [], true);
 $rollback = in_array('rollback', $args ?? [], true);
-$unknown = array_diff($args ?? [], ['dry', 'rollback']); if ($unknown) WP_CLI::error('Unknown argument(s): ' . implode(', ', $unknown) . ' — nothing written. Allowed: dry, rollback.');
+$unknown = array_diff($args ?? [], ['dry', 'rollback', 'prod']); if ($unknown) WP_CLI::error('Unknown argument(s): ' . implode(', ', $unknown) . ' — nothing written. Allowed: dry, rollback, prod.');
+// Staging (dti.amon.id) only unless `prod` is passed: a prod change needs Nico's ACC. A dry run is read-only and allowed anywhere.
+$host = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
+if (!$dry && $host !== 'dti.amon.id' && !in_array('prod', $args ?? [], true)) WP_CLI::error("Host '$host' is not staging (dti.amon.id) — append `prod` only with Nico's ACC. Nothing written.");
 if (!$dry && !current_user_can('unfiltered_html')) WP_CLI::error('Run with --user=<admin> (needs unfiltered_html). Nothing written.');
 $id = 5527; $slug = 'pelaporan-sipnap-software-apotek-klinik';
 $after = 'Titik Rawan yang Membuat Angka Meleset';
@@ -18,14 +21,18 @@ $box = '<div class="dti-leadmagnet-cta" style="margin:28px 0;padding:18px 20px;b
   . '<strong>' . esc_html('Checklist kepatuhan apotek untuk SIPNAP') . '</strong><br>'
   . esc_html('Panduan ini merinci pelaporan SIPNAP bulanan, kartu stok narkotika dan psikotropika, serta stok opname per area, dengan acuan Permenkes 5/2023, Permenkes 73/2016, dan PP 51/2009.')
   . '<br><a href="' . esc_url('/id/resource/dhealthcare-apotek-sipnap') . '"><strong>' . esc_html('Dapatkan checklist') . '</strong></a></div>';
-$marker = '/<div\b[^>]*\bdti-leadmagnet-cta\b[^>]*>.*?<\/div>/s';
-$markerRb = '/<div\b[^>]*\bdti-leadmagnet-cta\b[^>]*>.*?<\/div>(?:\n\n)?/s';
+// Whole class token inside a class attribute only (same as apply-leadmagnet-cta.php): not dti-leadmagnet-cta-wrap, not data-class=.
+$cls = '(?<![\w-])class\s*=\s*["\'][^"\']*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^"\']*["\']';
+$marker = '/<div\b[^>]*' . $cls . '[^>]*>(.*?)<\/div>/s';
+$markerRb = '/<div\b[^>]*' . $cls . '[^>]*>.*?<\/div>(?:\n\n)?/s';
 $p = get_post($id);
 if (!$p || $p->post_name !== $slug) WP_CLI::error("$id missing or slug mismatch — nothing written");
 if (!$rollback && ($p->post_type !== 'post' || $p->post_status !== 'publish')) WP_CLI::error("$id is {$p->post_type}/{$p->post_status}, not a published post — nothing written");
 $c = $p->post_content;
 if ($rollback) {
-  if (!preg_match($marker, $c)) { WP_CLI::log("$id: no lead-magnet box — nothing to roll back"); return; }
+  if (!preg_match($marker, $c, $bx)) { WP_CLI::log("$id: no lead-magnet box — nothing to roll back"); return; }
+  // A <div> nested in the box (edited in the editor) would cut the match short and leave an orphan </div>.
+  if (stripos($bx[1], '<div') !== false) WP_CLI::error("$id: box contains a nested <div> — not rolled back, remove it by hand");
   $new = preg_replace($markerRb, '', $c, 1);
 } else {
   if (preg_match($marker, $c)) { WP_CLI::log("$id: box already present"); return; }
