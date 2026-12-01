@@ -22,20 +22,25 @@ $box = '<div class="dti-leadmagnet-cta" style="margin:28px 0;padding:18px 20px;b
   . esc_html('Panduan ini merinci pelaporan SIPNAP bulanan, kartu stok narkotika dan psikotropika, serta stok opname per area, dengan acuan Permenkes 5/2023, Permenkes 73/2016, dan PP 51/2009.')
   . '<br><a href="' . esc_url('/id/resource/dhealthcare-apotek-sipnap') . '"><strong>' . esc_html('Dapatkan checklist') . '</strong></a></div>';
 // Whole class token inside a class attribute only (same as apply-leadmagnet-cta.php): not dti-leadmagnet-cta-wrap, not data-class=.
-$cls = '(?<![\w-])class\s*=\s*["\'][^"\']*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^"\']*["\']';
-$marker = '/<div\b[^>]*' . $cls . '[^>]*>(.*?)<\/div>/s';
-$markerRb = '/<div\b[^>]*' . $cls . '[^>]*>.*?<\/div>(?:\n\n)?/s';
+// Walk the tag attribute by attribute, so a class='…' text inside ANOTHER attribute's value (title="… class='x'") never counts.
+// Attributes are separated by whitespace, or by nothing right after a quoted value (style="a"class="…").
+$attrs = '(?:(?:\s+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]+))?)*';
+$cls = '(?:\s+|(?<=["\']))class\s*=\s*(?:"[^"]*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^"]*"|\'[^\']*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^\']*\')';
+$marker = '/<div' . $attrs . $cls . $attrs . '\s*\/?>(.*?)<\/div>/s';
+$markerRb = '/<div' . $attrs . $cls . $attrs . '\s*\/?>.*?<\/div>(?:\n\n)?/s';
 $p = get_post($id);
 if (!$p || $p->post_name !== $slug) WP_CLI::error("$id missing or slug mismatch — nothing written");
 if (!$rollback && ($p->post_type !== 'post' || $p->post_status !== 'publish')) WP_CLI::error("$id is {$p->post_type}/{$p->post_status}, not a published post — nothing written");
 $c = $p->post_content;
+$has = preg_match($marker, $c, $bx); // false = PCRE error: never read that as "no box" (a second box would be inserted)
+if ($has === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
 if ($rollback) {
-  if (!preg_match($marker, $c, $bx)) { WP_CLI::log("$id: no lead-magnet box — nothing to roll back"); return; }
+  if (!$has) { WP_CLI::log("$id: no lead-magnet box — nothing to roll back"); return; }
   // A <div> nested in the box (edited in the editor) would cut the match short and leave an orphan </div>.
   if (stripos($bx[1], '<div') !== false) WP_CLI::error("$id: box contains a nested <div> — not rolled back, remove it by hand");
   $new = preg_replace($markerRb, '', $c, 1);
 } else {
-  if (preg_match($marker, $c)) { WP_CLI::log("$id: box already present"); return; }
+  if ($has) { WP_CLI::log("$id: box already present"); return; }
   preg_match_all('/<h2\b[^>]*>(.*?)<\/h2>/si', $c, $m, PREG_OFFSET_CAPTURE);
   $texts = array_map(static fn($t) => trim(html_entity_decode(wp_strip_all_tags($t[0]))), $m[1]);
   $i = array_search($before, $texts, true);
