@@ -30,10 +30,12 @@ $posts = [
 ];
 // Any attribute order (the box may have been touched in the editor). The class must be the whole token:
 // `\b` would also match dti-leadmagnet-cta-wrap, because '-' counts as a word boundary.
-$cls = '(?<![\w-])class\s*=\s*["\'][^"\']*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^"\']*["\']';
-$marker = '/<div\b[^>]*' . $cls . '[^>]*>(.*?)<\/div>/s';
+// Walk the tag attribute by attribute, so a class='…' text inside ANOTHER attribute's value (title="… class='x'") never counts.
+$attrs = '(?:\s+(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]+))?)*';
+$cls = '\s+class\s*=\s*(?:"[^"]*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^"]*"|\'[^\']*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^\']*\')';
+$marker = '/<div' . $attrs . $cls . $attrs . '\s*>(.*?)<\/div>/s';
 // Rollback removes exactly what the insert added (box + "\n\n"), so the content returns byte-identical.
-$markerRb = '/<div\b[^>]*' . $cls . '[^>]*>.*?<\/div>(?:\n\n)?/s';
+$markerRb = '/<div' . $attrs . $cls . $attrs . '\s*>.*?<\/div>(?:\n\n)?/s';
 foreach ($posts as $id => $cfg) {
   $p = get_post($id);
   if (!$p || $p->post_name !== $cfg['slug']) { WP_CLI::warning("$id missing or slug mismatch — skipped"); continue; }

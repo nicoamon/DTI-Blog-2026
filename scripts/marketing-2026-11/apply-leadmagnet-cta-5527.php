@@ -22,9 +22,11 @@ $box = '<div class="dti-leadmagnet-cta" style="margin:28px 0;padding:18px 20px;b
   . esc_html('Panduan ini merinci pelaporan SIPNAP bulanan, kartu stok narkotika dan psikotropika, serta stok opname per area, dengan acuan Permenkes 5/2023, Permenkes 73/2016, dan PP 51/2009.')
   . '<br><a href="' . esc_url('/id/resource/dhealthcare-apotek-sipnap') . '"><strong>' . esc_html('Dapatkan checklist') . '</strong></a></div>';
 // Whole class token inside a class attribute only (same as apply-leadmagnet-cta.php): not dti-leadmagnet-cta-wrap, not data-class=.
-$cls = '(?<![\w-])class\s*=\s*["\'][^"\']*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^"\']*["\']';
-$marker = '/<div\b[^>]*' . $cls . '[^>]*>(.*?)<\/div>/s';
-$markerRb = '/<div\b[^>]*' . $cls . '[^>]*>.*?<\/div>(?:\n\n)?/s';
+// Walk the tag attribute by attribute, so a class='…' text inside ANOTHER attribute's value (title="… class='x'") never counts.
+$attrs = '(?:\s+(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]+))?)*';
+$cls = '\s+class\s*=\s*(?:"[^"]*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^"]*"|\'[^\']*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^\']*\')';
+$marker = '/<div' . $attrs . $cls . $attrs . '\s*>(.*?)<\/div>/s';
+$markerRb = '/<div' . $attrs . $cls . $attrs . '\s*>.*?<\/div>(?:\n\n)?/s';
 $p = get_post($id);
 if (!$p || $p->post_name !== $slug) WP_CLI::error("$id missing or slug mismatch — nothing written");
 if (!$rollback && ($p->post_type !== 'post' || $p->post_status !== 'publish')) WP_CLI::error("$id is {$p->post_type}/{$p->post_status}, not a published post — nothing written");
