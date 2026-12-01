@@ -8,9 +8,10 @@ def heads(s): return [re.sub(r'\s+', ' ', h).strip() for h in re.findall(r'<h[1-
 def links(s): return re.findall(r'<a\b[^>]*>(.*?)</a>', s, re.S)
 def cells(s): return re.findall(r'<t[hd]\b[^>]*>(.*?)</t[hd]>', s, re.S)
 def keep(s):  # the WHOLE protected box (tags and text), not just its tag/class pair
+    # dfig diagrams are <figure class="dfig …">, the other boxes <div>/<p>.
     # Whole class token inside a class attribute only (like the PHP scripts): not dti-leadmagnet-cta-wrap, not data-class=.
     # The closing quote must be the same as the opening one (group 2); a class token is bounded by whitespace or that quote.
-    return [m.group(0) for m in re.finditer(r'<(div|p)\b[^>]*(?<![\w-])class\s*=\s*(["\'])(?:(?!\2).)*?(?<=[\s"\'])(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-links|dfig)(?=\s|\2)(?:(?!\2).)*\2.*?</\1>', s, re.S)]
+    return [m.group(0) for m in re.finditer(r'<(div|p|figure)\b[^>]*(?<![\w-])class\s*=\s*(["\'])(?:(?!\2).)*?(?<=[\s"\'])(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-links|dfig)(?=\s|\2)(?:(?!\2).)*\2.*?</\1>', s, re.S)]
 def nested(s):  # a box that contains its own tag is cut at the first inner close tag, so the rest would go unchecked
     return [k for k in keep(s) if re.search(r'<' + re.match(r'<(\w+)', k).group(1) + r'\b', k[1:])]
 def text(s):  return html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'<!--.*?-->|<style.*?</style>', '', s, flags=re.S)))
