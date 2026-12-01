@@ -583,7 +583,7 @@ add_filter( 'rank_math/frontend/canonical', function ( $canonical ) {
 	wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $q );
 	$keep = array();
 	foreach ( array( 'page_id', 'p', 'paged', 'page' ) as $k ) {
-		if ( isset( $q[ $k ] ) && is_scalar( $q[ $k ] ) && preg_match( '/^\d{1,9}$/', (string) $q[ $k ] ) && (int) $q[ $k ] > 0 ) $keep[ $k ] = (int) $q[ $k ];
+		if ( isset( $q[ $k ] ) && is_scalar( $q[ $k ] ) && preg_match( '/^\d{1,9}\z/', (string) $q[ $k ] ) && (int) $q[ $k ] > 0 ) $keep[ $k ] = (int) $q[ $k ];
 	}
 	return add_query_arg( $keep, $base );
 } );
