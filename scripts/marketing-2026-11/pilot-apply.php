@@ -33,8 +33,9 @@ $ver = ''; foreach ($args as $a) if (preg_match('/^humanizer=(\d+\.\d+\.\d+)$/',
 if ($ver === '') WP_CLI::error('Wajib: humanizer=<x.y.z> (isi 00-Core/skills/humanizer-amon/VERSION) — tidak ada yang ditulis.');
 // Content already new: stop only when there is no meta to (re)apply, so a run that failed half-way can be repeated.
 // WordPress may add rel="noopener" to target="_blank" links on save (wp_targeted_link_rel): that is not a mismatch.
-// Deliberate trade-off: an edit that ONLY changes or removes rel on a target="_blank" link is therefore not seen as an
-// edit after review (both sides normalise to the same rel). Every other edit is still refused without `force`.
+// Deliberate trade-off: an edit that ONLY adds or removes the `noopener` token in rel on a target="_blank" link is
+// therefore not seen as an edit after review (both sides normalise to the same rel). Any other rel change (nofollow…)
+// and every other edit is still refused without `force`.
 $norm = fn($s) => rtrim(function_exists('wp_targeted_link_rel') ? wp_targeted_link_rel((string) $s) : (string) $s);
 $same = $norm($p->post_content) === $norm($baru);
 if ($same && !is_readable("$dir/baru-meta.json")) { WP_CLI::log("$id: sudah versi baru"); return; }
