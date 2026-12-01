@@ -9,7 +9,10 @@ def links(s): return re.findall(r'<a\b[^>]*>(.*?)</a>', s, re.S)
 def cells(s): return re.findall(r'<t[hd]\b[^>]*>(.*?)</t[hd]>', s, re.S)
 def keep(s):  # the WHOLE protected box (tags and text), not just its tag/class pair
     # Whole class token inside a class attribute only (like the PHP scripts): not dti-leadmagnet-cta-wrap, not data-class=.
-    return [m.group(0) for m in re.finditer(r'<(div|p)\b[^>]*(?<![\w-])class\s*=\s*["\'][^"\']*(?<![\w-])(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-links|dfig)(?![\w-])[^"\']*["\'].*?</\1>', s, re.S)]
+    # The closing quote must be the same as the opening one (group 2); a class token is bounded by whitespace or that quote.
+    return [m.group(0) for m in re.finditer(r'<(div|p)\b[^>]*(?<![\w-])class\s*=\s*(["\'])(?:(?!\2).)*?(?<=[\s"\'])(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-links|dfig)(?=\s|\2)(?:(?!\2).)*\2.*?</\1>', s, re.S)]
+def nested(s):  # a box that contains its own tag is cut at the first inner close tag, so the rest would go unchecked
+    return [k for k in keep(s) if re.search(r'<' + re.match(r'<(\w+)', k).group(1) + r'\b', k[1:])]
 def text(s):  return html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'<!--.*?-->|<style.*?</style>', '', s, flags=re.S)))
 sys.stdout.reconfigure(encoding='utf-8')  # output has '±', '–': never depend on the locale
 if len(sys.argv) < 2: sys.exit('Usage: pilot-cek.py <dir-with-asli.html-and-baru.html> ...  (tanpa direktori = tidak ada yang diperiksa, bukan lulus)')
@@ -23,6 +26,7 @@ for d in sys.argv[1:]:
     chk('tautan (href+anchor) identik', links(a) == links(b))
     chk('sel tabel identik', cells(a) == cells(b))
     chk('kotak terlindung identik (isi)', keep(a) == keep(b))
+    chk('kotak terlindung tanpa tag bersarang (bila gagal: periksa manual)', not nested(a) and not nested(b))
     wa, wb = len(text(a).split()), len(text(b).split())
     chk(f'panjang ±10% ({wa}→{wb})', abs(wb - wa) <= 0.10 * wa)
     new_dash = len(re.findall('[—–]', text(b))) - len(re.findall('[—–]', text(a)))
