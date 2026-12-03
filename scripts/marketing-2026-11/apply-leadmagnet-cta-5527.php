@@ -45,6 +45,7 @@ if ($rollback) {
   if ($new === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' during rollback — nothing written'); // null would empty the post
 } else {
   if ($has) { WP_CLI::log("$id: box already present"); return; }
+  if (strpos($c, '<!-- wp:') !== false) WP_CLI::error("$id: block-editor (Gutenberg) content: the box would land between <!-- wp:heading --> and <h2>, inside the heading block (editor flags it invalid) — add it by hand as a Custom HTML block. Nothing written");
   preg_match_all('/<h2\b[^>]*>(.*?)<\/h2>/si', $c, $m, PREG_OFFSET_CAPTURE);
   $texts = array_map(static fn($t) => trim(html_entity_decode(wp_strip_all_tags($t[0]))), $m[1]);
   $i = array_search($before, $texts, true);

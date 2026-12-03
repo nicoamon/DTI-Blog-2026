@@ -56,6 +56,7 @@ foreach ($posts as $id => $cfg) {
     if ($new === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' during rollback — nothing written'); // null would empty the post
   } else {
     if ($has) { WP_CLI::log("$id: box already present"); continue; }
+    if (strpos($c, '<!-- wp:') !== false) { WP_CLI::warning("$id: block-editor (Gutenberg) content: the box would land between <!-- wp:heading --> and <h2>, inside the heading block (editor flags it invalid) — add it by hand as a Custom HTML block — skipped"); continue; }
     preg_match_all('/<h2\b[^>]*>(.*?)<\/h2>/si', $c, $m, PREG_OFFSET_CAPTURE);
     if (count($m[0]) < 2) { WP_CLI::warning("$id: fewer than 2 H2 — skipped"); continue; }
     $h2text = trim(wp_strip_all_tags($m[1][1][0]));
