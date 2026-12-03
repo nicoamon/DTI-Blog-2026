@@ -23,11 +23,14 @@ $box = '<div class="dti-leadmagnet-cta" style="margin:28px 0;padding:18px 20px;b
   . '<br><a href="' . esc_url('/id/resource/dhealthcare-apotek-sipnap') . '"><strong>' . esc_html('Dapatkan checklist') . '</strong></a></div>';
 // Whole class token inside a class attribute only (same as apply-leadmagnet-cta.php): not dti-leadmagnet-cta-wrap, not data-class=.
 // Walk the tag attribute by attribute, so a class='…' text inside ANOTHER attribute's value (title="… class='x'") never counts.
-// Attributes are separated by whitespace, or by nothing right after a quoted value (style="a"class="…").
-$attrs = '(?:(?:\s+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]+))?)*';
-$cls = '(?:\s+|(?<=["\']))class\s*=\s*(?:"[^"]*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^"]*"|\'[^\']*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^\']*\')';
-$marker = '/<div' . $attrs . $cls . $attrs . '\s*\/?>(.*?)<\/div>/s';
-$markerRb = '/<div' . $attrs . $cls . $attrs . '\s*\/?>.*?<\/div>(?:\n\n)?/s';
+// Attributes are separated by whitespace or a stray '/' (browsers ignore it), or by nothing right after a quoted value
+// (style="a"class="…"). Case-insensitive (/i): CLASS="DTI-LEADMAGNET-CTA" counts as a box too, so no second box goes in.
+// Unquoted values are possessive (++): a value like a/b=c/b=c… can then be split only one way (no runaway backtracking),
+// and id=a/class="…" stays one id value, as the browser reads it. The class token is bounded by whitespace or its own quote.
+$attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
+$cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?dti-leadmagnet-cta(?=[\s"])[^"]*"|\'(?:[^\']*\s)?dti-leadmagnet-cta(?=[\s\'])[^\']*\')';
+$marker = '/<div' . $attrs . $cls . $attrs . '\s*\/?>(.*?)<\/div>/si';
+$markerRb = '/<div' . $attrs . $cls . $attrs . '\s*\/?>.*?<\/div>(?:\n\n)?/si';
 $p = get_post($id);
 if (!$p || $p->post_name !== $slug) WP_CLI::error("$id missing or slug mismatch — nothing written");
 if (!$rollback && ($p->post_type !== 'post' || $p->post_status !== 'publish')) WP_CLI::error("$id is {$p->post_type}/{$p->post_status}, not a published post — nothing written");
@@ -39,8 +42,10 @@ if ($rollback) {
   // A <div> nested in the box (edited in the editor) would cut the match short and leave an orphan </div>.
   if (stripos($bx[1], '<div') !== false) WP_CLI::error("$id: box contains a nested <div> — not rolled back, remove it by hand");
   $new = preg_replace($markerRb, '', $c, 1);
+  if ($new === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' during rollback — nothing written'); // null would empty the post
 } else {
   if ($has) { WP_CLI::log("$id: box already present"); return; }
+  if (strpos($c, '<!-- wp:') !== false) WP_CLI::error("$id: block-editor (Gutenberg) content: the box would land between <!-- wp:heading --> and <h2>, inside the heading block (editor flags it invalid) — add it by hand as a Custom HTML block. Nothing written");
   preg_match_all('/<h2\b[^>]*>(.*?)<\/h2>/si', $c, $m, PREG_OFFSET_CAPTURE);
   $texts = array_map(static fn($t) => trim(html_entity_decode(wp_strip_all_tags($t[0]))), $m[1]);
   $i = array_search($before, $texts, true);

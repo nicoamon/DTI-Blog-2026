@@ -31,12 +31,15 @@ $posts = [
 // Any attribute order (the box may have been touched in the editor). The class must be the whole token:
 // `\b` would also match dti-leadmagnet-cta-wrap, because '-' counts as a word boundary.
 // Walk the tag attribute by attribute, so a class='…' text inside ANOTHER attribute's value (title="… class='x'") never counts.
-// Attributes are separated by whitespace, or by nothing right after a quoted value (style="a"class="…").
-$attrs = '(?:(?:\s+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]+))?)*';
-$cls = '(?:\s+|(?<=["\']))class\s*=\s*(?:"[^"]*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^"]*"|\'[^\']*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^\']*\')';
-$marker = '/<div' . $attrs . $cls . $attrs . '\s*\/?>(.*?)<\/div>/s';
+// Attributes are separated by whitespace or a stray '/' (browsers ignore it), or by nothing right after a quoted value
+// (style="a"class="…"). Case-insensitive (/i): CLASS="DTI-LEADMAGNET-CTA" counts as a box too, so no second box goes in.
+// Unquoted values are possessive (++): a value like a/b=c/b=c… can then be split only one way (no runaway backtracking),
+// and id=a/class="…" stays one id value, as the browser reads it. The class token is bounded by whitespace or its own quote.
+$attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
+$cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?dti-leadmagnet-cta(?=[\s"])[^"]*"|\'(?:[^\']*\s)?dti-leadmagnet-cta(?=[\s\'])[^\']*\')';
+$marker = '/<div' . $attrs . $cls . $attrs . '\s*\/?>(.*?)<\/div>/si';
 // Rollback removes exactly what the insert added (box + "\n\n"), so the content returns byte-identical.
-$markerRb = '/<div' . $attrs . $cls . $attrs . '\s*\/?>.*?<\/div>(?:\n\n)?/s';
+$markerRb = '/<div' . $attrs . $cls . $attrs . '\s*\/?>.*?<\/div>(?:\n\n)?/si';
 foreach ($posts as $id => $cfg) {
   $p = get_post($id);
   if (!$p || $p->post_name !== $cfg['slug']) { WP_CLI::warning("$id missing or slug mismatch — skipped"); continue; }
@@ -50,8 +53,10 @@ foreach ($posts as $id => $cfg) {
     // A <div> nested in the box (edited in the editor) would cut the match short and leave an orphan </div>.
     if (stripos($bx[1], '<div') !== false) { WP_CLI::warning("$id: box contains a nested <div> — not rolled back, remove it by hand"); continue; }
     $new = preg_replace($markerRb, '', $c, 1);
+    if ($new === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' during rollback — nothing written'); // null would empty the post
   } else {
     if ($has) { WP_CLI::log("$id: box already present"); continue; }
+    if (strpos($c, '<!-- wp:') !== false) { WP_CLI::warning("$id: block-editor (Gutenberg) content: the box would land between <!-- wp:heading --> and <h2>, inside the heading block (editor flags it invalid) — add it by hand as a Custom HTML block — skipped"); continue; }
     preg_match_all('/<h2\b[^>]*>(.*?)<\/h2>/si', $c, $m, PREG_OFFSET_CAPTURE);
     if (count($m[0]) < 2) { WP_CLI::warning("$id: fewer than 2 H2 — skipped"); continue; }
     $h2text = trim(wp_strip_all_tags($m[1][1][0]));

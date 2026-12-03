@@ -7,13 +7,21 @@ def blocks(s): return re.findall(r'<!--.*?-->', s, re.S)                  # Gute
 def heads(s): return [re.sub(r'\s+', ' ', h).strip() for h in re.findall(r'<h[1-6][^>]*>(.*?)</h[1-6]>', s, re.S)]
 def links(s): return re.findall(r'<a\b[^>]*>(.*?)</a>', s, re.S)
 def cells(s): return re.findall(r'<t[hd]\b[^>]*>(.*?)</t[hd]>', s, re.S)
+# Protected boxes: dfig diagrams are <figure class="dfig …">, the other boxes <div>/<p>.
+# Same approach as the PHP lead-magnet scripts: walk the tag attribute by attribute, so a class='…' text inside ANOTHER
+# attribute's value (title="… class='dfig'") never counts. Attributes are separated by whitespace or a stray '/', or by
+# nothing right after a quoted value. The class must hold the whole token, bounded by whitespace or its own quote
+# (not dti-leadmagnet-cta-wrap, not data-class=, not a="x'dfig"). Case-insensitive, like the browser.
+# Unquoted values are possessive (++, Python 3.11+): a/b=c/b=c… splits one way only, so no runaway backtracking.
+_TOK = r'(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-links|dfig)'
+_ATTRS = r'(?:(?:[\s/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*'
+_CLS = (r'(?:[\s/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' + _TOK + r'(?=[\s"])[^"]*"'
+        r'|\'(?:[^\']*\s)?' + _TOK + r'(?=[\s\'])[^\']*\')')
+_KEEP = re.compile(r'<(div|p|figure)' + _ATTRS + _CLS + _ATTRS + r'\s*/?>.*?</\1\s*>', re.S | re.I)
 def keep(s):  # the WHOLE protected box (tags and text), not just its tag/class pair
-    # dfig diagrams are <figure class="dfig …">, the other boxes <div>/<p>.
-    # Whole class token inside a class attribute only (like the PHP scripts): not dti-leadmagnet-cta-wrap, not data-class=.
-    # The closing quote must be the same as the opening one (group 2); a class token is bounded by whitespace or that quote.
-    return [m.group(0) for m in re.finditer(r'<(div|p|figure)\b[^>]*(?<![\w-])class\s*=\s*(["\'])(?:(?!\2).)*?(?<=[\s"\'])(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-links|dfig)(?=\s|\2)(?:(?!\2).)*\2.*?</\1>', s, re.S)]
+    return [m.group(0) for m in _KEEP.finditer(s)]
 def nested(s):  # a box that contains its own tag is cut at the first inner close tag, so the rest would go unchecked
-    return [k for k in keep(s) if re.search(r'<' + re.match(r'<(\w+)', k).group(1) + r'\b', k[1:])]
+    return [k for k in keep(s) if re.search(r'<' + re.match(r'<(\w+)', k).group(1) + r'\b', k[1:], re.I)]
 def text(s):  return html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'<!--.*?-->|<style.*?</style>', '', s, flags=re.S)))
 sys.stdout.reconfigure(encoding='utf-8')  # output has '±', '–': never depend on the locale
 if len(sys.argv) < 2: sys.exit('Usage: pilot-cek.py <dir-with-asli.html-and-baru.html> ...  (tanpa direktori = tidak ada yang diperiksa, bukan lulus)')
