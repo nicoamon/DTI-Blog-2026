@@ -5,7 +5,9 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  One contextual body link per SIMRS article to the DHealth SIMRS product page, with varied anchors.
  *  Title, meta, H1 and slug are never touched: only post_content, by one exact string replacement per post.
  *  Skipped by design: 5651 and 5697 already link to the product page from body text (not only the CTA box).
- *  Rollback swaps the exact new text back to the original, so the content returns byte-identical;
+ *  Back up the DB before a `prod` run (not done by this script; WordPress also keeps a revision).
+ *  wp_update_post bumps post_modified (Rank Math "updated" date / schema dateModified); rollback does not restore it.
+ *  Rollback swaps the exact new text back to the original, so the content (not the dates) returns byte-identical;
  *  if the linked text was edited since, that post is refused (fix by hand, or use the WP revision).
  *  humanizer: humanizer-amon@1.0.0
  *  wp eval-file <this file> --user=<admin> [dry] | rollback [dry]   (+ `prod` outside staging, only with Nico's ACC) */
@@ -30,10 +32,10 @@ $posts = [
     '<p>' . $a('SIMRS DHealth') . ' dari DTI dikembangkan dengan pendekatan itu:'],
   5303 => ['simrs-cloud-vs-on-premise', 'aplikasi SIMRS untuk rumah sakit',
     '<p>DHealth, SIMRS dari DTI, mendukung penerapan fleksibel — cloud, on-premise, maupun hybrid — sesuai kebutuhan dan kapasitas tata kelola masing-masing rumah sakit.</p>',
-    '<p>DHealth, ' . $a('aplikasi SIMRS untuk rumah sakit') . ' dari DTI, bisa dipasang di cloud, on-premise, atau hybrid, menyesuaikan kebutuhan dan kapasitas tata kelola tiap rumah sakit.</p>'],
-  5193 => ['bridging-simrs-bpjs-vklaim-eklaim-ina-cbg', 'modul SIMRS DHealth',
-    ' Lewat bridging ke V-Klaim, verifikasi kepesertaan dan penerbitan SEP dilakukan langsung dari layar pendaftaran.',
-    ' Di ' . $a('modul SIMRS DHealth') . ', petugas memverifikasi kepesertaan dan menerbitkan SEP langsung dari layar pendaftaran lewat bridging ke V-Klaim.'],
+    '<p>DHealth, ' . $a('aplikasi SIMRS untuk rumah sakit') . ' dari DTI, bisa diterapkan secara fleksibel di cloud, on-premise, atau hybrid, menyesuaikan kebutuhan dan kapasitas tata kelola tiap rumah sakit.</p>'],
+  5193 => ['bridging-simrs-bpjs-vklaim-eklaim-ina-cbg', 'Modul SIMRS DHealth',
+    '<p>DHealth SIMRS dibangun untuk industri kesehatan teregulasi di Indonesia, dengan modul integrasi yang menyatukan alur pendaftaran, rekam medis elektronik, dan klaim dalam satu ekosistem.',
+    '<p>' . $a('Modul SIMRS DHealth') . ' dibangun untuk industri kesehatan teregulasi di Indonesia dan menyatukan alur pendaftaran, rekam medis elektronik, dan klaim dalam satu ekosistem.'],
 ];
 $boxes = '/<(div|p|figure)\b[^>]*\bclass\s*=\s*["\'][^"\']*\b(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answer)\b[^"\']*["\'][^>]*>.*?<\/\1>/si';
 $bodyLinks = static function (string $c) use ($boxes): int { // product-page links outside the protected boxes
