@@ -1,0 +1,74 @@
+<?php
+defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
+/** amon-dti-marketing brief 3 Des 2026 (Nico chose "Tautan internal (Recommended)" in amon-dti-marketing):
+ *  /home/nico/AMON-Vault/2-AMON-Group/DTI/Brief-Tautan-Internal-DHealth-SIMRS-2026-12-03.md
+ *  One contextual body link per SIMRS article to the DHealth SIMRS product page, with varied anchors.
+ *  Title, meta, H1 and slug are never touched: only post_content, by one exact string replacement per post.
+ *  Skipped by design: 5651 and 5697 already link to the product page from body text (not only the CTA box).
+ *  Rollback swaps the exact new text back to the original, so the content returns byte-identical;
+ *  if the linked text was edited since, that post is refused (fix by hand, or use the WP revision).
+ *  humanizer: humanizer-amon@1.0.0
+ *  wp eval-file <this file> --user=<admin> [dry] | rollback [dry]   (+ `prod` outside staging, only with Nico's ACC) */
+$dry = in_array('dry', $args ?? [], true);
+$rollback = in_array('rollback', $args ?? [], true);
+$unknown = array_diff($args ?? [], ['dry', 'rollback', 'prod']); if ($unknown) WP_CLI::error('Unknown argument(s): ' . implode(', ', $unknown) . ' — nothing written. Allowed: dry, rollback, prod.');
+// Staging (dti.amon.id) only unless `prod` is passed: a prod change needs Nico's ACC. A dry run is read-only and allowed anywhere.
+$host = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
+if (!$dry && $host !== 'dti.amon.id' && !in_array('prod', $args ?? [], true)) WP_CLI::error("Host '$host' is not staging (dti.amon.id) — append `prod` only with Nico's ACC. Nothing written.");
+if (!$dry && !current_user_can('unfiltered_html')) WP_CLI::error('Run with --user=<admin> (needs unfiltered_html): without it wp_update_post re-filters the whole post through kses. Nothing written.');
+$href = 'https://dtisolution.id/id/produk/dhealth-simrs';
+$a = static fn(string $anchor): string => '<a href="' . $href . '">' . $anchor . '</a>';
+$posts = [
+  5233 => ['simrs-rumah-sakit-panduan-lengkap', 'aplikasi SIMRS',
+    '<p>Evaluasi vendor sebaiknya tidak berhenti pada demonstrasi antarmuka.',
+    '<p>Saat membandingkan ' . $a('aplikasi SIMRS') . ' dari beberapa vendor, evaluasi sebaiknya tidak berhenti pada demonstrasi antarmuka.'],
+  5315 => ['aplikasi-simrs-fitur-cara-memilih-rumah-sakit', 'aplikasi SIMRS',
+    '<p>Memilih <strong>aplikasi SIMRS</strong> adalah',
+    '<p>Memilih ' . $a('<strong>aplikasi SIMRS</strong>') . ' adalah'],
+  5172 => ['simrs-adalah-pengertian-fungsi-operasional-rumah-sakit', 'SIMRS DHealth',
+    '<p>DHealth SIMRS dari DTI dikembangkan dengan pendekatan itu:',
+    '<p>' . $a('SIMRS DHealth') . ' dari DTI dikembangkan dengan pendekatan itu:'],
+  5303 => ['simrs-cloud-vs-on-premise', 'aplikasi SIMRS untuk rumah sakit',
+    '<p>DHealth, SIMRS dari DTI, mendukung penerapan fleksibel — cloud, on-premise, maupun hybrid — sesuai kebutuhan dan kapasitas tata kelola masing-masing rumah sakit.</p>',
+    '<p>DHealth, ' . $a('aplikasi SIMRS untuk rumah sakit') . ' dari DTI, bisa dipasang di cloud, on-premise, atau hybrid, menyesuaikan kebutuhan dan kapasitas tata kelola tiap rumah sakit.</p>'],
+  5193 => ['bridging-simrs-bpjs-vklaim-eklaim-ina-cbg', 'modul SIMRS DHealth',
+    ' Lewat bridging ke V-Klaim, verifikasi kepesertaan dan penerbitan SEP dilakukan langsung dari layar pendaftaran.',
+    ' Di ' . $a('modul SIMRS DHealth') . ', petugas memverifikasi kepesertaan dan menerbitkan SEP langsung dari layar pendaftaran lewat bridging ke V-Klaim.'],
+];
+$boxes = '/<(div|p|figure)\b[^>]*\bclass\s*=\s*["\'][^"\']*\b(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answer)\b[^"\']*["\'][^>]*>.*?<\/\1>/si';
+$bodyLinks = static function (string $c) use ($boxes): int { // product-page links outside the protected boxes
+  $outside = preg_replace($boxes, '', $c);
+  if ($outside === null) WP_CLI::error('regex error ' . preg_last_error() . ' — nothing written');
+  $n = preg_match_all('~href\s*=\s*["\'][^"\']*/id/produk/dhealth-simrs/?(?:[#?][^"\']*)?["\']~i', $outside);
+  if ($n === false) WP_CLI::error('regex error ' . preg_last_error() . ' — nothing written'); // never read as "no link"
+  return $n;
+};
+$pending = [];
+foreach ($posts as $id => [$slug, $anchor, $old, $new]) {
+  $p = get_post($id);
+  if (!$p || $p->post_name !== $slug || $p->post_type !== 'post') { WP_CLI::warning("$id missing or slug mismatch — skipped"); continue; }
+  if (!$rollback && $p->post_status !== 'publish') { WP_CLI::warning("$id is {$p->post_status}, not published — skipped"); continue; }
+  $c = $p->post_content;
+  [$from, $to] = $rollback ? [$new, $old] : [$old, $new];
+  if (substr_count($c, $new) === ($rollback ? 0 : 1)) { WP_CLI::log("$id: " . ($rollback ? 'link not present — nothing to roll back' : 'link already present')); continue; }
+  if (!$rollback && strpos($c, '<!-- wp:') !== false) { WP_CLI::warning("$id: block-editor content — skipped, link it by hand"); continue; }
+  if (!$rollback && $bodyLinks($c) > 0) { WP_CLI::warning("$id: already links to the product page from body text — skipped"); continue; }
+  $n = substr_count($c, $from);
+  if ($n !== 1) { WP_CLI::warning("$id: expected text found $n times (need exactly 1) — skipped" . ($rollback ? '; edited since? remove the link by hand or restore the WP revision' : '')); continue; }
+  $out = str_replace($from, $to, $c);
+  $hb = preg_match_all('/<h[1-6]\b/i', $c); $ha = preg_match_all('/<h[1-6]\b/i', $out);
+  $lb = preg_match_all('/<a\b/i', $c); $la = preg_match_all('/<a\b/i', $out);
+  if ($hb !== $ha || $la - $lb !== ($rollback ? -1 : 1)) WP_CLI::error("$id: headings $hb->$ha, links $lb->$la — unexpected, nothing written");
+  $pending[$id] = [$out, $anchor];
+}
+// Write only after every post passed its checks.
+$written = [];
+foreach ($pending as $id => [$out, $anchor]) {
+  if (!$dry) {
+    $r = wp_update_post(['ID' => $id, 'post_content' => wp_slash($out)], true);
+    if (is_wp_error($r) || !$r) WP_CLI::error("$id: " . (is_wp_error($r) ? $r->get_error_message() : 'update returned 0') . ' — ' . ($written ? 'already written: ' . implode(', ', $written) : 'nothing written'));
+    $written[] = $id;
+  }
+  WP_CLI::success(($dry ? '[dry] ' : '') . "$id " . ($rollback ? 'link removed' : "link added, anchor '$anchor'"));
+}
+foreach ([5651, 5697] as $id) WP_CLI::log("$id: not in this script (already links to the product page from body text)");
