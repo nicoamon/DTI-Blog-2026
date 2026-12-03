@@ -50,6 +50,7 @@ foreach ($posts as $id => $cfg) {
     // A <div> nested in the box (edited in the editor) would cut the match short and leave an orphan </div>.
     if (stripos($bx[1], '<div') !== false) { WP_CLI::warning("$id: box contains a nested <div> — not rolled back, remove it by hand"); continue; }
     $new = preg_replace($markerRb, '', $c, 1);
+    if ($new === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' during rollback — nothing written'); // null would empty the post
   } else {
     if ($has) { WP_CLI::log("$id: box already present"); continue; }
     preg_match_all('/<h2\b[^>]*>(.*?)<\/h2>/si', $c, $m, PREG_OFFSET_CAPTURE);
