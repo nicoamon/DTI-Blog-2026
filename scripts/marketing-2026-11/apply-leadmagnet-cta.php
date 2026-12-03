@@ -31,12 +31,15 @@ $posts = [
 // Any attribute order (the box may have been touched in the editor). The class must be the whole token:
 // `\b` would also match dti-leadmagnet-cta-wrap, because '-' counts as a word boundary.
 // Walk the tag attribute by attribute, so a class='…' text inside ANOTHER attribute's value (title="… class='x'") never counts.
-// Attributes are separated by whitespace, or by nothing right after a quoted value (style="a"class="…").
-$attrs = '(?:(?:\s+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]+))?)*';
-$cls = '(?:\s+|(?<=["\']))class\s*=\s*(?:"[^"]*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^"]*"|\'[^\']*(?<![\w-])dti-leadmagnet-cta(?![\w-])[^\']*\')';
-$marker = '/<div' . $attrs . $cls . $attrs . '\s*\/?>(.*?)<\/div>/s';
+// Attributes are separated by whitespace or a stray '/' (browsers ignore it), or by nothing right after a quoted value
+// (style="a"class="…"). Case-insensitive (/i): CLASS="DTI-LEADMAGNET-CTA" counts as a box too, so no second box goes in.
+// Unquoted values are possessive (++): a value like a/b=c/b=c… can then be split only one way (no runaway backtracking),
+// and id=a/class="…" stays one id value, as the browser reads it. The class token is bounded by whitespace or its own quote.
+$attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
+$cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?dti-leadmagnet-cta(?=[\s"])[^"]*"|\'(?:[^\']*\s)?dti-leadmagnet-cta(?=[\s\'])[^\']*\')';
+$marker = '/<div' . $attrs . $cls . $attrs . '\s*\/?>(.*?)<\/div>/si';
 // Rollback removes exactly what the insert added (box + "\n\n"), so the content returns byte-identical.
-$markerRb = '/<div' . $attrs . $cls . $attrs . '\s*\/?>.*?<\/div>(?:\n\n)?/s';
+$markerRb = '/<div' . $attrs . $cls . $attrs . '\s*\/?>.*?<\/div>(?:\n\n)?/si';
 foreach ($posts as $id => $cfg) {
   $p = get_post($id);
   if (!$p || $p->post_name !== $cfg['slug']) { WP_CLI::warning("$id missing or slug mismatch — skipped"); continue; }
