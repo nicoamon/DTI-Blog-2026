@@ -2,6 +2,8 @@
 """Mechanical gate for pilot humanizer rewrites of live posts (asli.html vs baru.html).
 Usage: pilot-cek.py <dir-with-asli.html-and-baru.html> ...   exit 1 if any check fails."""
 import re, sys, html
+if sys.version_info < (3, 11):  # the possessive ++ in _ATTRS below needs Python 3.11+; older re.compile dies at import
+    sys.exit('pilot-cek.py butuh Python 3.11+ (regex possessive ++); versi ini ' + sys.version.split()[0] + ' — tidak ada yang diperiksa, bukan lulus')
 def tags(s):  return re.findall(r'<(?!!--)[^>]+>', s)                    # every tag incl. attributes, in order
 def blocks(s): return re.findall(r'<!--.*?-->', s, re.S)                  # Gutenberg block comments (incl. FAQ JSON)
 def heads(s): return [re.sub(r'\s+', ' ', h).strip() for h in re.findall(r'<h[1-6][^>]*>(.*?)</h[1-6]>', s, re.S)]
