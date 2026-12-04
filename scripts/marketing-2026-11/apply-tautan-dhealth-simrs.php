@@ -4,6 +4,18 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  /home/nico/AMON-Vault/2-AMON-Group/DTI/Brief-Tautan-Internal-DHealth-SIMRS-2026-12-03.md
  *  One contextual body link per SIMRS article to the DHealth SIMRS product page, with varied anchors.
  *  Title, meta, H1 and slug are never touched: only post_content, by one exact string replacement per post.
+ *  SCOPE NOTE (Night Shift 4c0e9919ec, 4 Des): this is more than inserting a link. In four posts the sentence that carries
+ *  the link is also rewritten (copy changed, went through humanizer-amon; the old text is kept below as $old):
+ *    5233 "Evaluasi vendor sebaiknya…" -> "Saat membandingkan <a>aplikasi SIMRS</a> dari beberapa vendor, evaluasi sebaiknya…"
+ *    5172 "DHealth SIMRS dari DTI…" -> "<a>SIMRS DHealth</a> dari DTI…" (product name reordered as the anchor)
+ *    5303 whole sentence reworded: "SIMRS" -> anchor "aplikasi SIMRS untuk rumah sakit" (more words on screen); "mendukung
+ *         penerapan fleksibel — cloud, on-premise, maupun hybrid — sesuai" -> "bisa diterapkan secara fleksibel di cloud,
+ *         on-premise, atau hybrid, menyesuaikan"; "masing-masing" -> "tiap"
+ *    5193 "DHealth SIMRS dibangun…, dengan modul integrasi yang menyatukan…" -> "<a>Modul SIMRS DHealth</a> dibangun… dan
+ *         menyatukan…" (the phrase "modul integrasi" is gone)
+ *  Only 5315 is a pure link insert (existing <strong>aplikasi SIMRS</strong> wrapped). The prod ACC question of 3 Des named
+ *  only "one link per article", not these copy changes; commit e6babc9 says "contextual internal link" and 2d596d3
+ *  only "DHealth SIMRS link — reviewer NITs".
  *  Skipped by design: 5651 and 5697 already link to the product page from body text (not only the CTA box).
  *  Back up the DB before a `prod` run (not done by this script; WordPress also keeps a revision).
  *  wp_update_post bumps post_modified (Rank Math "updated" date / schema dateModified); rollback does not restore it.
@@ -18,6 +30,8 @@ $unknown = array_diff($args ?? [], ['dry', 'rollback', 'prod']); if ($unknown) W
 $host = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
 if (!$dry && $host !== 'dti.amon.id' && !in_array('prod', $args ?? [], true)) WP_CLI::error("Host '$host' is not staging (dti.amon.id) — append `prod` only with Nico's ACC. Nothing written.");
 if (!$dry && !current_user_can('unfiltered_html')) WP_CLI::error('Run with --user=<admin> (needs unfiltered_html): without it wp_update_post re-filters the whole post through kses. Nothing written.');
+// Absolute on purpose (Nico 4 Des, Night Shift eeed591252: "Biarkan, cukup dicatat"): the product page lives on the main
+// site, not in this WordPress; on staging the link therefore points at prod. Changing it would touch 5 prod posts again.
 $href = 'https://dtisolution.id/id/produk/dhealth-simrs';
 $a = static fn(string $anchor): string => '<a href="' . $href . '">' . $anchor . '</a>';
 $posts = [
@@ -37,12 +51,27 @@ $posts = [
     '<p>DHealth SIMRS dibangun untuk industri kesehatan teregulasi di Indonesia, dengan modul integrasi yang menyatukan alur pendaftaran, rekam medis elektronik, dan klaim dalam satu ekosistem.',
     '<p>' . $a('Modul SIMRS DHealth') . ' dibangun untuk industri kesehatan teregulasi di Indonesia dan menyatukan alur pendaftaran, rekam medis elektronik, dan klaim dalam satu ekosistem.'],
 ];
-$boxes = '/<(div|p|figure)\b[^>]*\bclass\s*=\s*["\'][^"\']*\b(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answer)\b[^"\']*["\'][^>]*>.*?<\/\1>/si';
-$bodyLinks = static function (string $c) use ($boxes): int { // product-page links outside the protected boxes
+// Protected boxes, matched the same way as the lead-magnet scripts and pilot-cek.py: walk the tag attribute by attribute
+// (a class='…' text inside ANOTHER attribute's value never counts), the class must hold the whole token bounded by
+// whitespace or its own quote (not dti-product-cta-wrap, not data-class=, no mixed quotes), case-insensitive, stray '/'
+// allowed. A box holding its own tag (<div> in a <div> box) would be cut at the first inner close tag and hide what
+// follows, so such a post is refused instead of guessed.
+$tok = '(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answer)';
+$attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
+$cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' . $tok . '(?=[\s"])[^"]*"|\'(?:[^\']*\s)?' . $tok . '(?=[\s\'])[^\']*\')';
+$boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';
+$bodyLinks = static function (string $c, int $id) use ($boxes): int { // product-page links outside the protected boxes
+  $nb = preg_match_all($boxes, $c, $bm, PREG_SET_ORDER);
+  if ($nb === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+  foreach ($bm as $b) {
+    $in = preg_match('/<' . $b[1] . '\b/i', $b[2]);
+    if ($in === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+    if ($in) WP_CLI::error("$id: a protected box contains a nested <{$b[1]}> — cannot tell where it ends; nothing written for ANY post (the run stops) — fix or link that post by hand, then rerun");
+  }
   $outside = preg_replace($boxes, '', $c);
-  if ($outside === null) WP_CLI::error('regex error ' . preg_last_error() . ' — nothing written');
+  if ($outside === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   $n = preg_match_all('~href\s*=\s*["\'][^"\']*/id/produk/dhealth-simrs/?(?:[#?][^"\']*)?["\']~i', $outside);
-  if ($n === false) WP_CLI::error('regex error ' . preg_last_error() . ' — nothing written'); // never read as "no link"
+  if ($n === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // never read as "no link"
   return $n;
 };
 $pending = [];
@@ -54,7 +83,7 @@ foreach ($posts as $id => [$slug, $anchor, $old, $new]) {
   [$from, $to] = $rollback ? [$new, $old] : [$old, $new];
   if (substr_count($c, $new) === ($rollback ? 0 : 1)) { WP_CLI::log("$id: " . ($rollback ? 'link not present — nothing to roll back' : 'link already present')); continue; }
   if (!$rollback && strpos($c, '<!-- wp:') !== false) { WP_CLI::warning("$id: block-editor content — skipped, link it by hand"); continue; }
-  if (!$rollback && $bodyLinks($c) > 0) { WP_CLI::warning("$id: already links to the product page from body text — skipped"); continue; }
+  if (!$rollback && $bodyLinks($c, $id) > 0) { WP_CLI::warning("$id: already links to the product page from body text — skipped"); continue; }
   $n = substr_count($c, $from);
   if ($n !== 1) { WP_CLI::warning("$id: expected text found $n times (need exactly 1) — skipped" . ($rollback ? '; edited since? remove the link by hand or restore the WP revision' : '')); continue; }
   $out = str_replace($from, $to, $c);

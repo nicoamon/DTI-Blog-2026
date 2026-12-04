@@ -2,6 +2,8 @@
 """Mechanical gate for pilot humanizer rewrites of live posts (asli.html vs baru.html).
 Usage: pilot-cek.py <dir-with-asli.html-and-baru.html> ...   exit 1 if any check fails."""
 import re, sys, html
+if sys.version_info < (3, 11):  # the possessive ++ in _ATTRS below needs Python 3.11+; older re.compile dies at import
+    sys.exit('pilot-cek.py butuh Python 3.11+ (regex possessive ++); versi ini ' + sys.version.split()[0] + ' — tidak ada yang diperiksa, bukan lulus')
 def tags(s):  return re.findall(r'<(?!!--)[^>]+>', s)                    # every tag incl. attributes, in order
 def blocks(s): return re.findall(r'<!--.*?-->', s, re.S)                  # Gutenberg block comments (incl. FAQ JSON)
 def heads(s): return [re.sub(r'\s+', ' ', h).strip() for h in re.findall(r'<h[1-6][^>]*>(.*?)</h[1-6]>', s, re.S)]
@@ -17,7 +19,7 @@ _TOK = r'(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-li
 _ATTRS = r'(?:(?:[\s/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*'
 _CLS = (r'(?:[\s/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' + _TOK + r'(?=[\s"])[^"]*"'
         r'|\'(?:[^\']*\s)?' + _TOK + r'(?=[\s\'])[^\']*\')')
-_KEEP = re.compile(r'<(div|p|figure)' + _ATTRS + _CLS + _ATTRS + r'\s*/?>.*?</\1\s*>', re.S | re.I)
+_KEEP = re.compile(r'<(div|p|figure)' + _ATTRS + _CLS + _ATTRS + r'[\s/]*>.*?</\1\s*>', re.S | re.I)
 def keep(s):  # the WHOLE protected box (tags and text), not just its tag/class pair
     return [m.group(0) for m in _KEEP.finditer(s)]
 def nested(s):  # a box that contains its own tag is cut at the first inner close tag, so the rest would go unchecked
