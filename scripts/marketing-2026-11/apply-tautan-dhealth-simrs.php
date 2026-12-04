@@ -4,6 +4,15 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  /home/nico/AMON-Vault/2-AMON-Group/DTI/Brief-Tautan-Internal-DHealth-SIMRS-2026-12-03.md
  *  One contextual body link per SIMRS article to the DHealth SIMRS product page, with varied anchors.
  *  Title, meta, H1 and slug are never touched: only post_content, by one exact string replacement per post.
+ *  SCOPE NOTE (Night Shift 4c0e9919ec, 4 Des): this is more than inserting a link. In four posts the sentence that carries
+ *  the link is also rewritten (copy changed, went through humanizer-amon; the old text is kept below as $old):
+ *    5233 "Evaluasi vendor sebaiknya…" -> "Saat membandingkan <a>aplikasi SIMRS</a> dari beberapa vendor, evaluasi sebaiknya…"
+ *    5172 "DHealth SIMRS dari DTI…" -> "<a>SIMRS DHealth</a> dari DTI…" (product name reordered as the anchor)
+ *    5303 whole sentence reworded ("mendukung penerapan fleksibel — cloud, on-premise, maupun hybrid —" -> "bisa diterapkan
+ *         secara fleksibel di cloud, on-premise, atau hybrid"; "masing-masing" -> "tiap")
+ *    5193 "…, dengan modul integrasi yang menyatukan…" -> "<a>Modul SIMRS DHealth</a> … dan menyatukan…"
+ *  Only 5315 is a pure link insert (existing <strong>aplikasi SIMRS</strong> wrapped). The prod ACC question of 3 Des named
+ *  only "one link per article", not these copy changes; commits e6babc9/2d596d3 say "contextual internal link".
  *  Skipped by design: 5651 and 5697 already link to the product page from body text (not only the CTA box).
  *  Back up the DB before a `prod` run (not done by this script; WordPress also keeps a revision).
  *  wp_update_post bumps post_modified (Rank Math "updated" date / schema dateModified); rollback does not restore it.
