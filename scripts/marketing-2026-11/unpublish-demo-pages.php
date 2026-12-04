@@ -79,6 +79,11 @@ $has_exact = function ($src) use ($active_matches, &$hit_to, &$hit_cmp) {
   }
   return $found;
 };
+// Redirect targets are compared as site paths: '/blog/', 'http://…/blog', 'https://www.…:8080/blog/' and '//…/blog'
+// are the same target. The site's own host is stripped with or without www. and with any port, only when it is the
+// whole host (dtisolution.id.example.com stays a different site). Defined once, not per page.
+$home_host = preg_replace('~^www\.~i', '', (string) parse_url(home_url(), PHP_URL_HOST));
+$same_site = static fn($u) => untrailingslashit(preg_replace('~^(?:https?:)?//(?:www\.)?' . preg_quote($home_host, '~') . '(?::\d+)?(?=[/?#]|$)~i', '', trim((string) $u)));
 $limit = 500; $created = 0; $existing = 0; $conflicts = 0; $unknown = 0;
 $pages = get_pages(['post_status' => 'publish', 'number' => $limit]);
 if (count($pages) >= $limit) WP_CLI::warning("Hit the $limit-page limit — the list may be truncated; run again after this batch.");
@@ -93,8 +98,7 @@ foreach ($pages as $p) {
   $exists = $exists === null ? null : (bool) $exists; $n++;
   // An existing redirect already decides where /$src goes (it is live whether or not the page is
   // published), so drafting the page does not change that — but say so when it is not the audited target.
-  // Compare as site paths: '/blog/', 'http://…/blog' and 'https://…/blog/' are the same target.
-  $same_site = fn($u) => untrailingslashit(preg_replace('~^https?://' . preg_quote((string) parse_url(home_url(), PHP_URL_HOST), '~') . '~i', '', trim((string) $u)));
+  // Compare as site paths ($same_site, defined once above the loop).
   $elsewhere = $exists && $same_site($hit_to) !== $same_site($dest);
   if ($elsewhere) WP_CLI::warning("{$p->ID} {$src}: existing redirect ($hit_cmp) goes to '$hit_to', not $dest — left as is; change it in Rank Math → Redirections if that is wrong.");
   $log("{$p->ID} {$src} → draft + 301 to " . ($elsewhere ? $hit_to : $dest) . ($exists === null ? '' : ($exists ? ' (redirect already exists)' : ' (redirect to create)')));
