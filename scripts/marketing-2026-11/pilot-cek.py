@@ -17,7 +17,7 @@ _TOK = r'(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-li
 _ATTRS = r'(?:(?:[\s/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*'
 _CLS = (r'(?:[\s/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' + _TOK + r'(?=[\s"])[^"]*"'
         r'|\'(?:[^\']*\s)?' + _TOK + r'(?=[\s\'])[^\']*\')')
-_KEEP = re.compile(r'<(div|p|figure)' + _ATTRS + _CLS + _ATTRS + r'\s*/?>.*?</\1\s*>', re.S | re.I)
+_KEEP = re.compile(r'<(div|p|figure)' + _ATTRS + _CLS + _ATTRS + r'[\s/]*>.*?</\1\s*>', re.S | re.I)
 def keep(s):  # the WHOLE protected box (tags and text), not just its tag/class pair
     return [m.group(0) for m in _KEEP.finditer(s)]
 def nested(s):  # a box that contains its own tag is cut at the first inner close tag, so the rest would go unchecked
