@@ -37,12 +37,27 @@ $posts = [
     '<p>DHealth SIMRS dibangun untuk industri kesehatan teregulasi di Indonesia, dengan modul integrasi yang menyatukan alur pendaftaran, rekam medis elektronik, dan klaim dalam satu ekosistem.',
     '<p>' . $a('Modul SIMRS DHealth') . ' dibangun untuk industri kesehatan teregulasi di Indonesia dan menyatukan alur pendaftaran, rekam medis elektronik, dan klaim dalam satu ekosistem.'],
 ];
-$boxes = '/<(div|p|figure)\b[^>]*\bclass\s*=\s*["\'][^"\']*\b(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answer)\b[^"\']*["\'][^>]*>.*?<\/\1>/si';
-$bodyLinks = static function (string $c) use ($boxes): int { // product-page links outside the protected boxes
+// Protected boxes, matched the same way as the lead-magnet scripts and pilot-cek.py: walk the tag attribute by attribute
+// (a class='…' text inside ANOTHER attribute's value never counts), the class must hold the whole token bounded by
+// whitespace or its own quote (not dti-product-cta-wrap, not data-class=, no mixed quotes), case-insensitive, stray '/'
+// allowed. A box holding its own tag (<div> in a <div> box) would be cut at the first inner close tag and hide what
+// follows, so such a post is refused instead of guessed.
+$tok = '(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answer)';
+$attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
+$cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' . $tok . '(?=[\s"])[^"]*"|\'(?:[^\']*\s)?' . $tok . '(?=[\s\'])[^\']*\')';
+$boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';
+$bodyLinks = static function (string $c, int $id) use ($boxes): int { // product-page links outside the protected boxes
+  $nb = preg_match_all($boxes, $c, $bm, PREG_SET_ORDER);
+  if ($nb === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+  foreach ($bm as $b) {
+    $in = preg_match('/<' . $b[1] . '\b/i', $b[2]);
+    if ($in === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+    if ($in) WP_CLI::error("$id: a protected box contains a nested <{$b[1]}> — cannot tell where it ends; nothing written for ANY post (the run stops) — fix or link that post by hand, then rerun");
+  }
   $outside = preg_replace($boxes, '', $c);
-  if ($outside === null) WP_CLI::error('regex error ' . preg_last_error() . ' — nothing written');
+  if ($outside === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   $n = preg_match_all('~href\s*=\s*["\'][^"\']*/id/produk/dhealth-simrs/?(?:[#?][^"\']*)?["\']~i', $outside);
-  if ($n === false) WP_CLI::error('regex error ' . preg_last_error() . ' — nothing written'); // never read as "no link"
+  if ($n === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // never read as "no link"
   return $n;
 };
 $pending = [];
@@ -54,7 +69,7 @@ foreach ($posts as $id => [$slug, $anchor, $old, $new]) {
   [$from, $to] = $rollback ? [$new, $old] : [$old, $new];
   if (substr_count($c, $new) === ($rollback ? 0 : 1)) { WP_CLI::log("$id: " . ($rollback ? 'link not present — nothing to roll back' : 'link already present')); continue; }
   if (!$rollback && strpos($c, '<!-- wp:') !== false) { WP_CLI::warning("$id: block-editor content — skipped, link it by hand"); continue; }
-  if (!$rollback && $bodyLinks($c) > 0) { WP_CLI::warning("$id: already links to the product page from body text — skipped"); continue; }
+  if (!$rollback && $bodyLinks($c, $id) > 0) { WP_CLI::warning("$id: already links to the product page from body text — skipped"); continue; }
   $n = substr_count($c, $from);
   if ($n !== 1) { WP_CLI::warning("$id: expected text found $n times (need exactly 1) — skipped" . ($rollback ? '; edited since? remove the link by hand or restore the WP revision' : '')); continue; }
   $out = str_replace($from, $to, $c);
