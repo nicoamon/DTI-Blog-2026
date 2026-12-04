@@ -49,7 +49,11 @@ $boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/s
 $bodyLinks = static function (string $c, int $id) use ($boxes): int { // product-page links outside the protected boxes
   $nb = preg_match_all($boxes, $c, $bm, PREG_SET_ORDER);
   if ($nb === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
-  foreach ($bm as $b) if (preg_match('/<' . $b[1] . '\b/i', $b[2])) WP_CLI::error("$id: a protected box contains a nested <{$b[1]}> — cannot tell where it ends; nothing written, link it by hand");
+  foreach ($bm as $b) {
+    $in = preg_match('/<' . $b[1] . '\b/i', $b[2]);
+    if ($in === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+    if ($in) WP_CLI::error("$id: a protected box contains a nested <{$b[1]}> — cannot tell where it ends; nothing written for ANY post (the run stops) — fix or link that post by hand, then rerun");
+  }
   $outside = preg_replace($boxes, '', $c);
   if ($outside === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   $n = preg_match_all('~href\s*=\s*["\'][^"\']*/id/produk/dhealth-simrs/?(?:[#?][^"\']*)?["\']~i', $outside);
