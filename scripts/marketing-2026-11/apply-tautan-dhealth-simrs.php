@@ -30,6 +30,8 @@ $unknown = array_diff($args ?? [], ['dry', 'rollback', 'prod']); if ($unknown) W
 $host = strtolower((string) wp_parse_url(home_url(), PHP_URL_HOST));
 if (!$dry && $host !== 'dti.amon.id' && !in_array('prod', $args ?? [], true)) WP_CLI::error("Host '$host' is not staging (dti.amon.id) — append `prod` only with Nico's ACC. Nothing written.");
 if (!$dry && !current_user_can('unfiltered_html')) WP_CLI::error('Run with --user=<admin> (needs unfiltered_html): without it wp_update_post re-filters the whole post through kses. Nothing written.');
+// Absolute on purpose (Nico 4 Des, Night Shift eeed591252: "Biarkan, cukup dicatat"): the product page lives on the main
+// site, not in this WordPress; on staging the link therefore points at prod. Changing it would touch 5 prod posts again.
 $href = 'https://dtisolution.id/id/produk/dhealth-simrs';
 $a = static fn(string $anchor): string => '<a href="' . $href . '">' . $anchor . '</a>';
 $posts = [
