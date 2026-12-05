@@ -57,6 +57,7 @@ $posts = [
 // allowed. A box holding its own tag (<div> in a <div> box) would be cut at the first inner close tag and hide what
 // follows, so such a post is refused instead of guessed.
 $tok = '(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answer)';
+// Same pattern is copied in 5 PHP scripts + pilot-cek.py: after changing it, run python3 cek-pola-box.py (fails on drift).
 $attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
 $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' . $tok . '(?=[\s"])[^"]*"|\'(?:[^\']*\s)?' . $tok . '(?=[\s\'])[^\']*\')';
 $boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';
