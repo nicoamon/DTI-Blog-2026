@@ -28,10 +28,12 @@ $box = '<div class="dti-leadmagnet-cta" style="margin:28px 0;padding:18px 20px;b
 // (style="a"class="…"). Case-insensitive (/i): CLASS="DTI-LEADMAGNET-CTA" counts as a box too, so no second box goes in.
 // Unquoted values are possessive (++): a value like a/b=c/b=c… can then be split only one way (no runaway backtracking),
 // and id=a/class="…" stays one id value, as the browser reads it. The class token is bounded by whitespace or its own quote.
+// Same pattern is copied in 5 PHP scripts + pilot-cek.py: after changing it, run python3 cek-pola-box.py (fails on drift).
 $attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
 $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?dti-leadmagnet-cta(?=[\s"])[^"]*"|\'(?:[^\']*\s)?dti-leadmagnet-cta(?=[\s\'])[^\']*\')';
-$marker = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/div>/si';
-$markerRb = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>.*?<\/div>(?:\n\n)?/si';
+// The close tag allows whitespace before > (</div >, as the editor may save it), like apply-tautan-dhealth-simrs.php and pilot-cek.py.
+$marker = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/div\s*>/si';
+$markerRb = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>.*?<\/div\s*>(?:\n\n)?/si';
 $p = get_post($id);
 if (!$p || $p->post_name !== $slug) WP_CLI::error("$id missing or slug mismatch — nothing written");
 $okStatus = $p->post_status === 'publish' || ($host === 'dti.amon.id' && $p->post_status === 'draft'); // staging holds an older draft copy
