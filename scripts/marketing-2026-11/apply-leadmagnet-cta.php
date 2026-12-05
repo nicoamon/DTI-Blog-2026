@@ -16,6 +16,9 @@ $box = static function (string $title, string $text, string $href, string $label
     . '<strong>' . esc_html($title) . '</strong><br>' . esc_html($text)
     . '<br><a href="' . esc_url($href) . '"><strong>' . esc_html($label) . '</strong></a></div>';
 };
+// Relative link on purpose: the resource pages live on the main site (dtisolution.id/id/resource/…), which serves this blog
+// at /blog, so prod resolves it there. On staging (dti.amon.id) the same link is a 404, because staging has no main
+// site: expected in QA, not a broken link. (apply-tautan-dhealth-simrs.php uses an absolute URL instead; Night Shift 39d39dbfc7.)
 $posts = [
   5663 => ['slug' => 'tanda-tangan-digital-rumah-sakit-rekam-medis',
            'h2' => 'Dokumen mana yang perlu TTE tersertifikasi?',

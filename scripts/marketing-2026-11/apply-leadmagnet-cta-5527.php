@@ -17,6 +17,9 @@ if (!$dry && !current_user_can('unfiltered_html')) WP_CLI::error('Run with --use
 $id = 5527; $slug = 'pelaporan-sipnap-software-apotek-klinik';
 $after = 'Titik Rawan yang Membuat Angka Meleset';
 $before = 'Peran Software Apotek: dari Kartu Stok Elektronik ke Rekap Siap Kirim';
+// Relative link on purpose: the resource pages live on the main site (dtisolution.id/id/resource/…), which serves this blog
+// at /blog, so prod resolves it there. On staging (dti.amon.id) the same link is a 404, because staging has no main
+// site: expected in QA, not a broken link. (apply-tautan-dhealth-simrs.php uses an absolute URL instead; Night Shift 39d39dbfc7.)
 $box = '<div class="dti-leadmagnet-cta" style="margin:28px 0;padding:18px 20px;border-left:4px solid #2C4A7E;background:#f4f6fa;border-radius:6px">'
   . '<strong>' . esc_html('Checklist kepatuhan apotek untuk SIPNAP') . '</strong><br>'
   . esc_html('Panduan ini merinci pelaporan SIPNAP bulanan, kartu stok narkotika dan psikotropika, serta stok opname per area, dengan acuan Permenkes 5/2023, Permenkes 73/2016, dan PP 51/2009.')

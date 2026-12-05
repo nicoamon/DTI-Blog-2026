@@ -21,6 +21,9 @@ if (!$dry && !current_user_can('unfiltered_html')) WP_CLI::error('Run with --use
 $id = 5233; $slug = 'simrs-rumah-sakit-panduan-lengkap';
 $after = 'Migrasi SIMRS: Strategi dan Pengendalian Risiko';
 $before = 'Kriteria Memilih SIMRS Rumah Sakit';
+// Relative link on purpose: the resource pages live on the main site (dtisolution.id/id/resource/…), which serves this blog
+// at /blog, so prod resolves it there. On staging (dti.amon.id) the same link is a 404, because staging has no main
+// site: expected in QA, not a broken link. (apply-tautan-dhealth-simrs.php uses an absolute URL instead; Night Shift 39d39dbfc7.)
 $box = '<div class="dti-leadmagnet-cta" style="margin:28px 0;padding:18px 20px;border-left:4px solid #2C4A7E;background:#f4f6fa;border-radius:6px">'
   . '<strong>' . esc_html('Playbook migrasi SIMRS lima fase') . '</strong><br>'
   . esc_html('Panduan langkah demi langkah untuk berpindah dari SIMRS lama: asesmen, migrasi data, integrasi SatuSehat dan BPJS, pelatihan, sampai go-live dan hypercare.')
