@@ -37,9 +37,10 @@ $posts = [
 // and id=a/class="…" stays one id value, as the browser reads it. The class token is bounded by whitespace or its own quote.
 $attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
 $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?dti-leadmagnet-cta(?=[\s"])[^"]*"|\'(?:[^\']*\s)?dti-leadmagnet-cta(?=[\s\'])[^\']*\')';
-$marker = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/div>/si';
+// The close tag allows whitespace before > (</div >, as the editor may save it), like apply-tautan-dhealth-simrs.php and pilot-cek.py.
+$marker = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/div\s*>/si';
 // Rollback removes exactly what the insert added (box + "\n\n"), so the content returns byte-identical.
-$markerRb = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>.*?<\/div>(?:\n\n)?/si';
+$markerRb = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>.*?<\/div\s*>(?:\n\n)?/si';
 foreach ($posts as $id => $cfg) {
   $p = get_post($id);
   if (!$p || $p->post_name !== $cfg['slug']) { WP_CLI::warning("$id missing or slug mismatch — skipped"); continue; }
