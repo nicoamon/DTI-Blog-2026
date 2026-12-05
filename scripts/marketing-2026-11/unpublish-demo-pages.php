@@ -82,8 +82,14 @@ $has_exact = function ($src) use ($active_matches, &$hit_to, &$hit_cmp) {
 // Redirect targets are compared as site paths: '/blog/', 'http://…/blog', 'https://www.…:8080/blog/' and '//…/blog'
 // are the same target. The site's own host is stripped with or without www. and with any port, only when it is the
 // whole host (dtisolution.id.example.com stays a different site). Defined once, not per page.
+// Any port counts as this site on purpose (Night Shift 10e5144bf4): the result is only a warning, and a redirect saved
+// with :443 or :8080 is still this site's own target. A regex error returns null, and null is then read as "different"
+// below, so the warning is shown instead of silently skipped.
 $home_host = preg_replace('~^www\.~i', '', (string) parse_url(home_url(), PHP_URL_HOST));
-$same_site = static fn($u) => untrailingslashit(preg_replace('~^(?:https?:)?//(?:www\.)?' . preg_quote($home_host, '~') . '(?::\d+)?(?=[/?#]|$)~i', '', trim((string) $u)));
+$same_site = static function ($u) use ($home_host): ?string {
+  $r = preg_replace('~^(?:https?:)?//(?:www\.)?' . preg_quote($home_host, '~') . '(?::\d+)?(?=[/?#]|$)~i', '', trim((string) $u));
+  return $r === null ? null : untrailingslashit($r);
+};
 $limit = 500; $created = 0; $existing = 0; $conflicts = 0; $unknown = 0;
 $pages = get_pages(['post_status' => 'publish', 'number' => $limit]);
 if (count($pages) >= $limit) WP_CLI::warning("Hit the $limit-page limit — the list may be truncated; run again after this batch.");
@@ -99,7 +105,8 @@ foreach ($pages as $p) {
   // An existing redirect already decides where /$src goes (it is live whether or not the page is
   // published), so drafting the page does not change that — but say so when it is not the audited target.
   // Compare as site paths ($same_site, defined once above the loop).
-  $elsewhere = $exists && $same_site($hit_to) !== $same_site($dest);
+  $to_a = $same_site($hit_to); $to_b = $same_site($dest);
+  $elsewhere = $exists && ($to_a === null || $to_b === null || $to_a !== $to_b);
   if ($elsewhere) WP_CLI::warning("{$p->ID} {$src}: existing redirect ($hit_cmp) goes to '$hit_to', not $dest — left as is; change it in Rank Math → Redirections if that is wrong.");
   $log("{$p->ID} {$src} → draft + 301 to " . ($elsewhere ? $hit_to : $dest) . ($exists === null ? '' : ($exists ? ' (redirect already exists)' : ' (redirect to create)')));
   if ($dry) { if ($exists === true) $existing++; elseif ($exists === false) $created++; continue; }
