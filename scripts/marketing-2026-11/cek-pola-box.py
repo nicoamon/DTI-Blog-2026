@@ -1,24 +1,43 @@
 #!/usr/bin/env python3
-"""Night Shift 7b795fbe49: the protected-box regex ($attrs / $cls / tag closers) is copied into every script that
-looks for the CTA boxes, because each PHP script is copied alone into the container and run with `wp eval-file`
-(a shared `require` file would have to be copied along every time, and a forgotten copy fails only at run time).
-The copies must not drift apart: a07abef350 was one copy that missed the fix the others got. This check reads
-every copy and fails when one differs. Run it after touching any of them:
+"""Night Shift 7b795fbe49: the protected-box regex ($attrs / $cls / the $marker-$boxes lines) is copied into every
+script that looks for the CTA boxes, because each PHP script is copied alone into the container and run with
+`wp eval-file` (a shared `require` file would have to be copied along every time, and a forgotten copy fails only
+at run time). The copies must not drift apart: a07abef350 was one copy that missed the fix the others got.
+Run this after touching any of them:
 
-    python3 scripts/marketing-2026-11/cek-pola-box.py      (exit 0 = all copies match; 1 = drift, listed)
+    python3 scripts/marketing-2026-11/cek-pola-box.py
+    exit 0 = every copy matches · 1 = drift (listed) · 2 = a copy could not be found or read (nothing passed)
 
-Compared: $attrs byte for byte (PHP) and against pilot-cek.py's _ATTRS ('\\/' in PHP = '/' in Python);
-$cls with the class token(s) replaced by TOKEN; the opening-tag closer [\\s\\/]*> and a close tag that allows
-whitespace (<\\/div\\s*> or <\\/\\1\\s*>) in every $marker / $markerRb / $boxes / _KEEP."""
-import ast, pathlib, re, sys
+Checked, strictly (a line that changes shape fails instead of being skipped):
+- every script in EXPECTED exists and every PHP script here that mentions $attrs / dti-leadmagnet-cta is in it;
+- $attrs: the same in every PHP copy and equal to pilot-cek.py's _ATTRS;
+- $cls: the same in every copy with the class token replaced by TOKEN (the lead-magnet scripts spell the token,
+  apply-tautan uses $tok exactly twice);
+- $tok holds exactly the four box classes, and each is in pilot-cek.py's _TOK;
+- the whole $marker / $markerRb / $boxes line and the whole _KEEP line equal the canonical text below.
+When you change a pattern on purpose, change every copy AND the canonical text here in the same commit."""
+import ast, collections, pathlib, re, sys
 
 here = pathlib.Path(__file__).resolve().parent
-PHP = sorted(p for p in here.glob('*.php') if re.search(r"^\$attrs = '", p.read_text(), re.M))
-bad = []
+LEAD = ['apply-leadmagnet-cta.php', 'apply-leadmagnet-cta-5233.php', 'apply-leadmagnet-cta-5527.php', 'apply-leadmagnet-cta-5697.php']
+TAUTAN = 'apply-tautan-dhealth-simrs.php'
+EXPECTED = LEAD + [TAUTAN]
+CANON = {  # whole lines, as written in the files
+    'marker': r"""$marker = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/div\s*>/si';""",
+    'markerRb': r"""$markerRb = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>.*?<\/div\s*>(?:\n\n)?/si';""",
+    'boxes': r"""$boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';""",
+    '_KEEP': r"""_KEEP = re.compile(r'<(div|p|figure)' + _ATTRS + _CLS + _ATTRS + r'[\s/]*>.*?</\1\s*>', re.S | re.I)""",
+}
+TOKENS = {'dti-product-cta', 'dti-related-links', 'dti-leadmagnet-cta', 'dti-snippet-answer'}
+drift, broken = [], []
 
 def php_str(src, name):
-    """Value of `$name = '…' [. $x . '…']*;` with PHP single-quote escapes undone; a variable becomes TOKEN."""
-    m = re.search(r'^\$' + name + r" = ((?:'(?:[^'\\]|\\.)*'|\s*\.\s*\$\w+\s*\.\s*)+);$", src, re.M)
+    """Value of the single line `$name = '…' [. $x . '…']*;` with PHP single-quote escapes undone; $x becomes TOKEN.
+    None when the line is missing, appears twice, or has another shape."""
+    lines = [l for l in src.splitlines() if re.match(r'\s*\$' + name + r'\s*=', l)]
+    if len(lines) != 1:
+        return None
+    m = re.fullmatch(r'\$' + name + r" = ((?:'(?:[^'\\]|\\.)*'|\s*\.\s*\$\w+\s*\.\s*)+);", lines[0])
     if not m:
         return None
     out = ''
@@ -26,54 +45,79 @@ def php_str(src, name):
         out += 'TOKEN' if var else re.sub(r"\\([\\'])", r'\1', lit)
     return out
 
-def php_lines(src, names):
-    return [l for l in src.splitlines() if re.match(r'^\$(?:' + names + r') = ', l)]
+def line_is(src, fname, key):
+    lines = [l for l in src.splitlines() if re.match(r'\s*' + re.escape(key if key.startswith('_') else '$' + key) + r'\s*=', l)]
+    if lines != [CANON[key]]:
+        drift.append(f'{fname}: {key} line is not the canonical one: {lines or "(missing)"}')
 
-ref_attrs = ref_cls = None
-for p in PHP:
+others = sorted(p.name for p in here.glob('*.php') if re.search(r'\$attrs\b|dti-leadmagnet-cta', p.read_text()) and p.name not in EXPECTED)
+if others:
+    drift.append('scripts with a box pattern that this check does not know (add them to EXPECTED): ' + ', '.join(others))
+
+attrs, cls = {}, {}
+for name in EXPECTED:
+    p = here / name
+    if not p.is_file():
+        broken.append(f'{name}: missing'); continue
     s = p.read_text()
-    a = php_str(s, 'attrs')
-    c = php_str(s, 'cls')
-    c = c and re.sub(r'dti-leadmagnet-cta', 'TOKEN', c)
-    if ref_attrs is None:
-        ref_attrs, ref_cls, ref_name = a, c, p.name
-    if a != ref_attrs:
-        bad.append(f'{p.name}: $attrs differs from {ref_name}')
-    if c != ref_cls:
-        bad.append(f'{p.name}: $cls differs from {ref_name} (token aside)')
-    pats = php_lines(s, 'marker|markerRb|boxes')
-    if not pats:
-        bad.append(f'{p.name}: no $marker / $boxes line found')
-    for l in pats:
-        if r"'[\s\/]*>" not in l:
-            bad.append(f'{p.name}: opening-tag closer is not [\\s\\/]*> in: {l.strip()}')
-        if not re.search(r'<\\/(?:div|\\1)\\s\*>', l):
-            bad.append(f'{p.name}: close tag does not allow whitespace (<\\/div\\s*>) in: {l.strip()}')
+    a, c = php_str(s, 'attrs'), php_str(s, 'cls')
+    if a is None or c is None:
+        broken.append(f'{name}: $attrs / $cls line not found or not a single quoted-string line'); continue
+    attrs[name] = a
+    cls[name] = c if name == TAUTAN else c.replace('dti-leadmagnet-cta', 'TOKEN')
+    for key in (['boxes'] if name == TAUTAN else ['marker', 'markerRb']):
+        line_is(s, name, key)
+    if name == TAUTAN:
+        if c.count('TOKEN') != 2 or 'dti-' in c:
+            drift.append(f'{name}: $cls must use $tok twice and spell no class itself')
+        t = php_str(s, 'tok')
+        if t is None or set(re.findall(r'[\w-]+', t.replace('?:', ''))) != TOKENS:
+            drift.append(f'{name}: $tok is not exactly {sorted(TOKENS)}: {t}')
+    elif c.count('dti-leadmagnet-cta') != 2:
+        drift.append(f'{name}: $cls must name dti-leadmagnet-cta twice')
+
+def odd_ones(values, what):
+    """Report the copies that differ from the most common value (not from whichever file came first)."""
+    if not values:
+        return None
+    common, n = collections.Counter(values.values()).most_common(1)[0]
+    if n * 2 <= len(values):
+        drift.append(f'{what}: no majority version: ' + ', '.join(sorted(values)))
+    for f, v in sorted(values.items()):
+        if v != common:
+            drift.append(f'{f}: {what} differs from the {n} matching copies')
+    return common
+
+ref_attrs = odd_ones(attrs, '$attrs')
+ref_cls = odd_ones(cls, '$cls (token aside)')
 
 # pilot-cek.py runs on import, so evaluate only its pattern assignments.
 py = here / 'pilot-cek.py'
-if not py.is_file():
-    sys.exit('pilot-cek.py not found next to this script: nothing checked, not a pass')
-tree = ast.parse(py.read_text())
 ns = {}
-for node in tree.body:
-    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ('_TOK', '_ATTRS', '_CLS'):
-        exec(compile(ast.Module([node], []), str(py), 'exec'), ns)
-    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == '_KEEP':
-        ns['_KEEP_SRC'] = eval(compile(ast.Expression(node.value.args[0]), str(py), 'eval'), ns)
-# Same regex, two spellings: PHP writes '/' as '\/', Python's raw strings write "'" as "\'".
-norm = lambda r: r.replace('\\/', '/').replace("\\'", "'")
-if ref_attrs is not None and norm(ns.get('_ATTRS', '')) != norm(ref_attrs):
-    bad.append(f'pilot-cek.py: _ATTRS differs from $attrs in {ref_name}')
-if ref_cls is not None and norm(ns.get('_CLS', '').replace(ns.get('_TOK', '\0'), 'TOKEN')) != norm(ref_cls):
-    bad.append(f'pilot-cek.py: _CLS differs from $cls in {ref_name} (token aside)')
-k = ns.get('_KEEP_SRC', '')
-if r'[\s/]*>' not in k or r'</\1\s*>' not in k:
-    bad.append('pilot-cek.py: _KEEP closers are not [\\s/]*> … </\\1\\s*>')
+if not py.is_file():
+    broken.append('pilot-cek.py: missing')
+else:
+    src = py.read_text()
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ('_TOK', '_ATTRS', '_CLS'):
+            exec(compile(ast.Module([node], []), str(py), 'exec'), ns)
+    line_is(src, 'pilot-cek.py', '_KEEP')
+    if not all(k in ns for k in ('_TOK', '_ATTRS', '_CLS')):
+        broken.append('pilot-cek.py: _TOK / _ATTRS / _CLS not found as plain assignments')
+    else:
+        # Same regex, two spellings: PHP writes '/' as '\/', Python's raw strings write "'" as "\'".
+        norm = lambda r: r.replace('\\/', '/').replace("\\'", "'")
+        if ref_attrs is not None and norm(ns['_ATTRS']) != norm(ref_attrs):
+            drift.append('pilot-cek.py: _ATTRS differs from $attrs in the PHP scripts')
+        if ref_cls is not None and norm(ns['_CLS'].replace(ns['_TOK'], 'TOKEN')) != norm(ref_cls):
+            drift.append('pilot-cek.py: _CLS differs from $cls in the PHP scripts (token aside)')
+        missing = TOKENS - set(re.findall(r'[\w-]+', ns['_TOK'].replace('?:', '')))
+        if missing:
+            drift.append(f'pilot-cek.py: _TOK lacks {sorted(missing)}')
 
-print(f'checked {len(PHP)} PHP scripts + pilot-cek.py: ' + ', '.join(p.name for p in PHP))
-for b in bad:
-    print('DRIFT', b)
-if not PHP:
-    sys.exit('no PHP script with $attrs found: nothing checked, not a pass')
-sys.exit(1 if bad else 0)
+print(f'checked {len(attrs)}/{len(EXPECTED)} PHP scripts + pilot-cek.py')
+for b in broken:
+    print('BROKEN', b)
+for d in drift:
+    print('DRIFT', d)
+sys.exit(2 if broken else 1 if drift else 0)
