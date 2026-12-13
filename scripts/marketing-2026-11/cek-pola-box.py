@@ -12,23 +12,24 @@ Checked, strictly (a line that changes shape fails instead of being skipped):
 - every script in EXPECTED exists and every PHP script here that mentions $attrs / dti-leadmagnet-cta is in it;
 - $attrs: the same in every PHP copy and equal to pilot-cek.py's _ATTRS;
 - $cls: the same in every copy with the class token replaced by TOKEN (the lead-magnet scripts spell the token,
-  apply-tautan uses $tok exactly twice);
-- $tok holds exactly the four box classes, and each is in pilot-cek.py's _TOK;
+  the apply-tautan scripts use $tok exactly twice);
+- $tok in each link script holds exactly its class set (TAUTAN), and the four shared ones are in pilot-cek.py's _TOK;
 - the whole $marker / $markerRb / $boxes line and the whole _KEEP line equal the canonical text below.
 When you change a pattern on purpose, change every copy AND the canonical text here in the same commit."""
 import ast, collections, pathlib, re, sys
 
 here = pathlib.Path(__file__).resolve().parent
 LEAD = ['apply-leadmagnet-cta.php', 'apply-leadmagnet-cta-5233.php', 'apply-leadmagnet-cta-5527.php', 'apply-leadmagnet-cta-5697.php']
-TAUTAN = 'apply-tautan-dhealth-simrs.php'
-EXPECTED = LEAD + [TAUTAN]
+TOKENS = {'dti-product-cta', 'dti-related-links', 'dti-leadmagnet-cta', 'dti-snippet-answer'}  # the box classes pilot-cek.py must protect too
+TAUTAN = {'apply-tautan-dhealth-simrs.php': TOKENS,  # link scripts: $tok = exactly this set
+          'apply-tautan-kueri-11-20.php': TOKENS | {'dti-related-lp', 'dti-legacy-cluster-links'}}
+EXPECTED = LEAD + list(TAUTAN)
 CANON = {  # whole lines, as written in the files
     'marker': r"""$marker = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/div\s*>/si';""",
     'markerRb': r"""$markerRb = '/<div' . $attrs . $cls . $attrs . '[\s\/]*>.*?<\/div\s*>(?:\n\n)?/si';""",
     'boxes': r"""$boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';""",
     '_KEEP': r"""_KEEP = re.compile(r'<(div|p|figure)' + _ATTRS + _CLS + _ATTRS + r'[\s/]*>.*?</\1\s*>', re.S | re.I)""",
 }
-TOKENS = {'dti-product-cta', 'dti-related-links', 'dti-leadmagnet-cta', 'dti-snippet-answer'}
 drift, broken = [], []
 
 def php_str(src, name):
@@ -64,15 +65,15 @@ for name in EXPECTED:
     if a is None or c is None:
         broken.append(f'{name}: $attrs / $cls line not found or not a single quoted-string line'); continue
     attrs[name] = a
-    cls[name] = c if name == TAUTAN else c.replace('dti-leadmagnet-cta', 'TOKEN')
-    for key in (['boxes'] if name == TAUTAN else ['marker', 'markerRb']):
+    cls[name] = c if name in TAUTAN else c.replace('dti-leadmagnet-cta', 'TOKEN')
+    for key in (['boxes'] if name in TAUTAN else ['marker', 'markerRb']):
         line_is(s, name, key)
-    if name == TAUTAN:
+    if name in TAUTAN:
         if c.count('TOKEN') != 2 or 'dti-' in c:
             drift.append(f'{name}: $cls must use $tok twice and spell no class itself')
         t = php_str(s, 'tok')
-        if t is None or set(re.findall(r'[\w-]+', t.replace('?:', ''))) != TOKENS:
-            drift.append(f'{name}: $tok is not exactly {sorted(TOKENS)}: {t}')
+        if t is None or set(re.findall(r'[\w-]+', t.replace('?:', ''))) != TAUTAN[name]:
+            drift.append(f'{name}: $tok is not exactly {sorted(TAUTAN[name])}: {t}')
     elif c.count('dti-leadmagnet-cta') != 2:
         drift.append(f'{name}: $cls must name dti-leadmagnet-cta twice')
 
