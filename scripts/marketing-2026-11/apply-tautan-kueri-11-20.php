@@ -11,8 +11,11 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *      5860 "<strong>ITAD (IT asset disposition)</strong>" · 5311 "aset yang sudah dinonaktifkan"
  *    one NEW sentence (humanizer-amon@1.0.0), 5211, after "…yang dilindungi tanda tangan.":
  *      "Pada dokumen bervolume tinggi, langkah pertama ini bisa dijalankan otomatis dari sistem internal lewat <a>API
- *      e-Meterai</a>." (5211 never mentions API or volume; "langkah pertama" = affixing the e-Meterai, the target
- *      page is "e-Meterai Massal Perusahaan via API")
+ *      e-Meterai</a>." (5211 never mentions API; "langkah pertama" = affixing the e-Meterai in the sentence before;
+ *      the target page is "e-Meterai Massal Perusahaan via API")
+ *  Anchors differ from the brief's suggestions because the brief also says to anchor on existing text: 5396 "API"
+ *  (not "API e-Meterai"), 5311 "aset yang sudah dinonaktifkan" (no query word; 5311 never says disposal/ITAD),
+ *  5195 "PSrE berinduk resmi", 5489 "verifikasi identitas digital". Weaker anchor signal for queries 2 and 5.
  *  Skipped by design: 5009 (psre-indonesia-panduan-legal-2026) already links /id/produk/tilaka-digital-signature from
  *  body text, and is block-editor content. Not touched (under evaluation, brief): daftar-psre-berizin-komdigi, SIPNAP,
  *  the SIMRS cluster. A link that sits only inside a protected box (5311's dti-related-lp lists the ITAD page) does
