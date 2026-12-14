@@ -33,18 +33,20 @@ CANON = {  # whole lines, as written in the files
 drift, broken = [], []
 
 def php_str(src, name):
-    """Value of the single line `$name = '…' [. $x . '…']*;` with PHP single-quote escapes undone; $x becomes TOKEN.
-    None when the line is missing, appears twice, or has another shape."""
+    """(value, None) for the single line `$name = '…' [. $x . '…']*;` with PHP single-quote escapes undone ($x becomes
+    TOKEN); (None, why) when the line is missing, appears twice, or has another shape. Indentation and spaces around
+    `=` and `;` are allowed here exactly as the line search allows them, so a formatter cannot turn a found line
+    into "not found"."""
     lines = [l for l in src.splitlines() if re.match(r'\s*\$' + name + r'\s*=', l)]
     if len(lines) != 1:
-        return None
-    m = re.fullmatch(r'\$' + name + r" = ((?:'(?:[^'\\]|\\.)*'|\s*\.\s*\$\w+\s*\.\s*)+);", lines[0])
+        return None, f'${name} line found {len(lines)} times (need exactly 1)'
+    m = re.fullmatch(r'\s*\$' + name + r"\s*=\s*((?:'(?:[^'\\]|\\.)*'|\s*\.\s*\$\w+\s*\.\s*)+)\s*;\s*", lines[0])
     if not m:
-        return None
+        return None, f'${name} line has an unexpected shape (not quoted strings joined with . $var .): {lines[0].strip()[:80]}'
     out = ''
     for lit, var in re.findall(r"'((?:[^'\\]|\\.)*)'|\$(\w+)", m.group(1)):
         out += 'TOKEN' if var else re.sub(r"\\([\\'])", r'\1', lit)
-    return out
+    return out, None
 
 def read(p):
     """Text of p, or None after noting it as broken: an unreadable copy (permissions, bytes that are not UTF-8) must give
@@ -72,9 +74,9 @@ for name in EXPECTED:
     s = read(p)
     if s is None:
         continue
-    a, c = php_str(s, 'attrs'), php_str(s, 'cls')
+    (a, wa), (c, wc) = php_str(s, 'attrs'), php_str(s, 'cls')
     if a is None or c is None:
-        broken.append(f'{name}: $attrs / $cls line not found or not a single quoted-string line'); continue
+        broken.append(f'{name}: ' + '; '.join(w for w in (wa, wc) if w)); continue
     attrs[name] = a
     cls[name] = c if name in TAUTAN else c.replace('dti-leadmagnet-cta', 'TOKEN')
     for key in (['boxes'] if name in TAUTAN else ['marker', 'markerRb']):
@@ -82,9 +84,9 @@ for name in EXPECTED:
     if name in TAUTAN:
         if c.count('TOKEN') != 2 or 'dti-' in c:
             drift.append(f'{name}: $cls must use $tok twice and spell no class itself')
-        t = php_str(s, 'tok')
+        t, wt = php_str(s, 'tok')
         if t is None or set(re.findall(r'[\w-]+', t.replace('?:', ''))) != TAUTAN[name]:
-            drift.append(f'{name}: $tok is not exactly {sorted(TAUTAN[name])}: {t}')
+            drift.append(f'{name}: $tok is not exactly {sorted(TAUTAN[name])}: {t if t is not None else wt}')
     elif c.count('dti-leadmagnet-cta') != 2:
         drift.append(f'{name}: $cls must name dti-leadmagnet-cta twice')
 
