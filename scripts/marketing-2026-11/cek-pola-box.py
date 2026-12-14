@@ -74,6 +74,9 @@ for name in EXPECTED:
     s = read(p)
     if s is None:
         continue
+    aug = re.findall(r'^\s*(\$(?:attrs|cls|tok|marker|markerRb|boxes))\s*\.=', s, re.M)
+    if aug:
+        broken.append(f'{name}: ' + ', '.join(sorted(set(aug))) + ' changed with .= after its line: not checked, refused')
     (a, wa), (c, wc) = php_str(s, 'attrs'), php_str(s, 'cls')
     if a is None or c is None:
         broken.append(f'{name}: ' + '; '.join(w for w in (wa, wc) if w)); continue
@@ -108,10 +111,9 @@ ref_cls = odd_ones(cls, '$cls (token aside)')
 # pilot-cek.py runs on import, so evaluate only its pattern assignments.
 py = here / 'pilot-cek.py'
 ns = {}
-src = read(py) if py.is_file() else None
 if not py.is_file():
     broken.append('pilot-cek.py: missing')
-elif src is not None:
+elif (src := read(py)) is not None:
     def str_expr(node):
         """Value of a string literal, a name already read here, or `+` of those; anything else (a call, another name)
         is refused instead of run, so a changed pilot-cek.py can neither execute code here nor crash into exit 1."""
@@ -122,7 +124,13 @@ elif src is not None:
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
             return str_expr(node.left) + str_expr(node.right)
         raise ValueError(ast.dump(node)[:80])
-    for node in ast.parse(src).body:
+    try:
+        body = ast.parse(src).body
+    except (SyntaxError, ValueError) as e:  # a syntax error or NUL byte must give exit 2, not a traceback (exit 1)
+        broken.append(f'pilot-cek.py: cannot be parsed ({type(e).__name__}: {e})'); body = []
+    for node in body:
+        if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id in ('_TOK', '_ATTRS', '_CLS'):
+            broken.append(f'pilot-cek.py:{node.lineno}: {node.target.id} is changed with an augmented assignment (+= …): not checked, refused')
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ('_TOK', '_ATTRS', '_CLS'):
             try:
                 ns[node.targets[0].id] = str_expr(node.value)
