@@ -110,9 +110,22 @@ src = read(py) if py.is_file() else None
 if not py.is_file():
     broken.append('pilot-cek.py: missing')
 elif src is not None:
+    def str_expr(node):
+        """Value of a string literal, a name already read here, or `+` of those; anything else (a call, another name)
+        is refused instead of run, so a changed pilot-cek.py can neither execute code here nor crash into exit 1."""
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, ast.Name) and node.id in ns:
+            return ns[node.id]
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            return str_expr(node.left) + str_expr(node.right)
+        raise ValueError(ast.dump(node)[:80])
     for node in ast.parse(src).body:
-        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ('_TOK', '_ATTRS', '_CLS'):
-            exec(compile(ast.Module([node], []), str(py), 'exec'), ns)
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ('_TOK', '_ATTRS', '_CLS'):
+            try:
+                ns[node.targets[0].id] = str_expr(node.value)
+            except ValueError as e:
+                broken.append(f'pilot-cek.py:{node.lineno}: {node.targets[0].id} is not plain string literals joined with + ({e})')
     line_is(src, 'pilot-cek.py', '_KEEP')
     if not all(k in ns for k in ('_TOK', '_ATTRS', '_CLS')):
         broken.append('pilot-cek.py: _TOK / _ATTRS / _CLS not found as plain assignments')
