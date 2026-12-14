@@ -46,12 +46,21 @@ def php_str(src, name):
         out += 'TOKEN' if var else re.sub(r"\\([\\'])", r'\1', lit)
     return out
 
+def read(p):
+    """Text of p, or None after noting it as broken: an unreadable copy (permissions, bytes that are not UTF-8) must give
+    exit 2, not a traceback (Python exits 1 on a traceback, which here would read as "drift")."""
+    try:
+        return p.read_text(encoding='utf-8')  # explicit: the files hold …, — and →, so the container locale must not matter
+    except (OSError, UnicodeDecodeError) as e:
+        broken.append(f'{p.name}: cannot be read ({type(e).__name__}: {e})')
+        return None
+
 def line_is(src, fname, key):
     lines = [l for l in src.splitlines() if re.match(r'\s*' + re.escape(key if key.startswith('_') else '$' + key) + r'\s*=', l)]
     if lines != [CANON[key]]:
         drift.append(f'{fname}: {key} line is not the canonical one: {lines or "(missing)"}')
 
-others = sorted(p.name for p in here.glob('*.php') if re.search(r'\$attrs\b|dti-leadmagnet-cta', p.read_text()) and p.name not in EXPECTED)
+others = sorted(p.name for p in here.glob('*.php') if p.name not in EXPECTED and re.search(r'\$attrs\b|dti-leadmagnet-cta', read(p) or ''))
 if others:
     drift.append('scripts with a box pattern that this check does not know (add them to EXPECTED): ' + ', '.join(others))
 
@@ -60,7 +69,9 @@ for name in EXPECTED:
     p = here / name
     if not p.is_file():
         broken.append(f'{name}: missing'); continue
-    s = p.read_text()
+    s = read(p)
+    if s is None:
+        continue
     a, c = php_str(s, 'attrs'), php_str(s, 'cls')
     if a is None or c is None:
         broken.append(f'{name}: $attrs / $cls line not found or not a single quoted-string line'); continue
@@ -95,10 +106,10 @@ ref_cls = odd_ones(cls, '$cls (token aside)')
 # pilot-cek.py runs on import, so evaluate only its pattern assignments.
 py = here / 'pilot-cek.py'
 ns = {}
+src = read(py) if py.is_file() else None
 if not py.is_file():
     broken.append('pilot-cek.py: missing')
-else:
-    src = py.read_text()
+elif src is not None:
     for node in ast.parse(src).body:
         if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ('_TOK', '_ATTRS', '_CLS'):
             exec(compile(ast.Module([node], []), str(py), 'exec'), ns)
