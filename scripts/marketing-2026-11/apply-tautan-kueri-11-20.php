@@ -102,6 +102,12 @@ foreach ($posts as $id => [$slug, $path, $anchor, $old, $new]) {
   if (!$rollback && $bodyLinks($c, $id, $path) > 0) { WP_CLI::warning("$id: already links to $path from body text — skipped"); continue; }
   $n = substr_count($c, $from);
   if ($n !== 1) { WP_CLI::warning("$id: expected text found $n times (need exactly 1) — skipped" . ($rollback ? '; edited since? remove the link by hand or restore the WP revision' : '')); continue; }
+  // The text must not sit inside a link already: <a> in <a> is invalid HTML, the browser splits it and the anchor changes.
+  // Count opening vs closing <a> tags before it; more opens than closes = inside a link -> refuse this post.
+  $before = substr($c, 0, strpos($c, $from));
+  $ao = preg_match_all('/<a\b/i', $before); $ac = preg_match_all('/<\/a\s*>/i', $before);
+  if ($ao === false || $ac === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+  if ($ao > $ac) { WP_CLI::warning("$id: the text sits inside an existing link (<a> opened before it, not closed) — skipped, link it by hand"); continue; }
   $out = str_replace($from, $to, $c);
   $hb = preg_match_all('/<h[1-6]\b/i', $c); $ha = preg_match_all('/<h[1-6]\b/i', $out);
   $lb = preg_match_all('/<a\b/i', $c); $la = preg_match_all('/<a\b/i', $out);
