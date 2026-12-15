@@ -1,6 +1,6 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
-/** amon-dti-marketing brief 4 Des 2026 (asal: /home/nico/AMON-Vault/3-Projects/Night-Shift/pagi/2026-12-01/cd060900c9.md) —
+/** amon-dti-marketing brief 4 Des 2026 (asal: Night Shift write-back cd060900c9, 1 Des) —
  *  lead-magnet CTA box in post 5233 (SIMRS rumah sakit, panduan lengkap), same pattern as apply-leadmagnet-cta-5697.php.
  *  Nico chose "5697 sekarang, 5233 ≥4 Des" via choices on 1 Des 2026 in amon-dti-marketing; title test ended 3 Des (title kept);
  *  prod needs Nico's ACC in amon-dti-blog. ONE box, at the end of the section "Migrasi SIMRS: Strategi dan Pengendalian Risiko",

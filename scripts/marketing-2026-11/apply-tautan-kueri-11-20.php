@@ -1,7 +1,7 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
 /** amon-dti-marketing brief 13 Des 2026 (Nico chose "Kirim brief (Recommended)" in amon-dti-marketing):
- *  /home/nico/AMON-Vault/2-AMON-Group/DTI/Brief-Tautan-Internal-Kueri-11-20-2026-12-13.md
+ *  vault note "Brief-Tautan-Internal-Kueri-11-20-2026-12-13" (DTI folder)
  *  One contextual body link per article to the main-site page that matches a non-brand query stuck at GSC position
  *  11-20 (psre, API e-Meterai, e-KYC, GeoAI, ITAD). Title, meta, H1 and slug are never touched: only post_content,
  *  by one exact string replacement per post.
@@ -75,7 +75,7 @@ $tok = '(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answ
 $attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
 $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' . $tok . '(?=[\s"])[^"]*"|\'(?:[^\']*\s)?' . $tok . '(?=[\s\'])[^\']*\')';
 $boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';
-$bodyLinks = static function (string $c, int $id, string $path) use ($boxes): int { // links to $path outside the protected boxes
+$outsideBoxes = static function (string $c, int $id) use ($boxes): string { // the content with every protected box cut out
   $nb = preg_match_all($boxes, $c, $bm, PREG_SET_ORDER);
   if ($nb === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   foreach ($bm as $b) {
@@ -85,7 +85,12 @@ $bodyLinks = static function (string $c, int $id, string $path) use ($boxes): in
   }
   $outside = preg_replace($boxes, '', $c);
   if ($outside === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
-  $n = preg_match_all('~href\s*=\s*["\'][^"\']*' . preg_quote(rtrim($path, '/'), '~') . '/?(?:[#?][^"\']*)?["\']~i', $outside);
+  return $outside;
+};
+$bodyLinks = static function (string $c, int $id, string $path) use ($outsideBoxes): int { // links to $path outside the protected boxes
+  $outside = $outsideBoxes($c, $id);
+  // Only this site (relative, or dtisolution.id with or without www/scheme): another site with the same path is not "already linked".
+  $n = preg_match_all('~href\s*=\s*["\'](?:(?:https?:)?//(?:www\.)?dtisolution\.id(?::\d+)?)?' . preg_quote(rtrim($path, '/'), '~') . '/?(?:[#?][^"\']*)?["\']~i', $outside);
   if ($n === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // never read as "no link"
   return $n;
 };
@@ -100,10 +105,20 @@ foreach ($posts as $id => [$slug, $path, $anchor, $old, $new]) {
   if (!$rollback && strpos($c, '<!-- wp:') !== false) { WP_CLI::warning("$id: block-editor content — skipped, link it by hand"); continue; }
   if (!$rollback && $bodyLinks($c, $id, $path) > 0) { WP_CLI::warning("$id: already links to $path from body text — skipped"); continue; }
   $n = substr_count($c, $from);
+  // A body link: the text must be outside every protected box (CTA, related-links, dti-related-lp …), not inside one.
+  // Forward only: a rollback restores the exact original bytes, and an unrelated box must never block that undo.
+  if (!$rollback && $n === 1 && substr_count($outsideBoxes($c, $id), $from) !== 1) { WP_CLI::warning("$id: the text sits inside a protected box, not in the body — skipped"); continue; }
   if ($n !== 1) { WP_CLI::warning("$id: expected text found $n times (need exactly 1) — skipped" . ($rollback ? '; edited since? remove the link by hand or restore the WP revision' : '')); continue; }
+  // The text must not sit inside a link already: <a> in <a> is invalid HTML, the browser splits it and the anchor changes.
+  // The last <a> before it opened after the last </a> = inside a link -> refuse this post (forward only, as above).
+  $before = $rollback ? '' : substr($c, 0, strpos($c, $from));
+  $ao = preg_match_all('/<a\b/i', $before, $om, PREG_OFFSET_CAPTURE); $ac = preg_match_all('/<\/a\s*>/i', $before, $cm, PREG_OFFSET_CAPTURE);
+  if ($ao === false || $ac === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+  if ($ao && (!$ac || end($om[0])[1] > end($cm[0])[1])) { WP_CLI::warning("$id: the text sits inside an existing link (<a> opened before it, not closed) — skipped, link it by hand"); continue; }
   $out = str_replace($from, $to, $c);
   $hb = preg_match_all('/<h[1-6]\b/i', $c); $ha = preg_match_all('/<h[1-6]\b/i', $out);
   $lb = preg_match_all('/<a\b/i', $c); $la = preg_match_all('/<a\b/i', $out);
+  if (in_array(false, [$hb, $ha, $lb, $la], true)) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // false === false must not pass as "unchanged"
   if ($hb !== $ha || $la - $lb !== ($rollback ? -1 : 1)) WP_CLI::error("$id: headings $hb->$ha, links $lb->$la — unexpected, nothing written");
   $pending[$id] = [$out, "$anchor -> $path"];
 }

@@ -1,7 +1,7 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
 /** amon-dti-marketing brief 3 Des 2026 (Nico chose "Tautan internal (Recommended)" in amon-dti-marketing):
- *  /home/nico/AMON-Vault/2-AMON-Group/DTI/Brief-Tautan-Internal-DHealth-SIMRS-2026-12-03.md
+ *  vault note "Brief-Tautan-Internal-DHealth-SIMRS-2026-12-03" (DTI folder)
  *  One contextual body link per SIMRS article to the DHealth SIMRS product page, with varied anchors.
  *  Title, meta, H1 and slug are never touched: only post_content, by one exact string replacement per post.
  *  SCOPE NOTE (Night Shift 4c0e9919ec, 4 Des): this is more than inserting a link. In four posts the sentence that carries
@@ -71,7 +71,8 @@ $bodyLinks = static function (string $c, int $id) use ($boxes): int { // product
   }
   $outside = preg_replace($boxes, '', $c);
   if ($outside === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
-  $n = preg_match_all('~href\s*=\s*["\'][^"\']*/id/produk/dhealth-simrs/?(?:[#?][^"\']*)?["\']~i', $outside);
+  // Only this site (relative, or dtisolution.id with or without www/scheme): another site with the same path is not "already linked".
+  $n = preg_match_all('~href\s*=\s*["\'](?:(?:https?:)?//(?:www\.)?dtisolution\.id(?::\d+)?)?/id/produk/dhealth-simrs/?(?:[#?][^"\']*)?["\']~i', $outside);
   if ($n === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // never read as "no link"
   return $n;
 };
@@ -90,6 +91,7 @@ foreach ($posts as $id => [$slug, $anchor, $old, $new]) {
   $out = str_replace($from, $to, $c);
   $hb = preg_match_all('/<h[1-6]\b/i', $c); $ha = preg_match_all('/<h[1-6]\b/i', $out);
   $lb = preg_match_all('/<a\b/i', $c); $la = preg_match_all('/<a\b/i', $out);
+  if (in_array(false, [$hb, $ha, $lb, $la], true)) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // false === false must not pass as "unchanged"
   if ($hb !== $ha || $la - $lb !== ($rollback ? -1 : 1)) WP_CLI::error("$id: headings $hb->$ha, links $lb->$la — unexpected, nothing written");
   $pending[$id] = [$out, $anchor];
 }

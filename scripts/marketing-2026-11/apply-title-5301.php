@@ -1,7 +1,7 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
 /** amon-dti-marketing 7422669e16 — title/meta test post 5301 (Nico chose option A, 27 Nov 2026, in amon-dti-marketing).
- *  Draft: /home/nico/dti-growth-pagi-7422/content/drafts/7422669e16-title-meta-tte-vs-basah-5301.md (humanizer-amon@1.0.0).
+ *  Draft: 7422669e16-title-meta-tte-vs-basah-5301.md (dti-growth drafts) (humanizer-amon@1.0.0).
  *  Title/meta only: H1, slug and body are NOT touched. Idempotent. Original values backed up once in
  *  _dti_prev_rank_math_title / _dti_prev_rank_math_description. wp eval-file … [dry] | rollback [force]   (+ `prod` outside staging, only with Nico's ACC) */
 $unknown = array_diff($args ?? [], ['dry', 'rollback', 'force', 'prod']); if ($unknown) WP_CLI::error('Unknown argument(s): ' . implode(', ', $unknown) . ' — nothing written. Allowed: dry, rollback, force, prod.');
