@@ -91,6 +91,7 @@ foreach ($posts as $id => [$slug, $anchor, $old, $new]) {
   $out = str_replace($from, $to, $c);
   $hb = preg_match_all('/<h[1-6]\b/i', $c); $ha = preg_match_all('/<h[1-6]\b/i', $out);
   $lb = preg_match_all('/<a\b/i', $c); $la = preg_match_all('/<a\b/i', $out);
+  if (in_array(false, [$hb, $ha, $lb, $la], true)) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // false === false must not pass as "unchanged"
   if ($hb !== $ha || $la - $lb !== ($rollback ? -1 : 1)) WP_CLI::error("$id: headings $hb->$ha, links $lb->$la — unexpected, nothing written");
   $pending[$id] = [$out, $anchor];
 }
