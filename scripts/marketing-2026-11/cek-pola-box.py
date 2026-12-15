@@ -33,25 +33,36 @@ CANON = {  # whole lines, as written in the files
 drift, broken = [], []
 
 def php_str(src, name):
-    """Value of the single line `$name = '…' [. $x . '…']*;` with PHP single-quote escapes undone; $x becomes TOKEN.
-    None when the line is missing, appears twice, or has another shape."""
+    """(value, None) for the single line `$name = '…' [. $x . '…']*;` with PHP single-quote escapes undone ($x becomes
+    TOKEN); (None, why) when the line is missing, appears twice, or has another shape. Indentation and spaces around
+    `=` and `;` are allowed here exactly as the line search allows them, so a formatter cannot turn a found line
+    into "not found"."""
     lines = [l for l in src.splitlines() if re.match(r'\s*\$' + name + r'\s*=', l)]
     if len(lines) != 1:
-        return None
-    m = re.fullmatch(r'\$' + name + r" = ((?:'(?:[^'\\]|\\.)*'|\s*\.\s*\$\w+\s*\.\s*)+);", lines[0])
+        return None, f'${name} line found {len(lines)} times (need exactly 1)'
+    m = re.fullmatch(r'\s*\$' + name + r"\s*=\s*((?:'(?:[^'\\]|\\.)*'|\s*\.\s*\$\w+\s*\.\s*)+)\s*;\s*", lines[0])
     if not m:
-        return None
+        return None, f'${name} line has an unexpected shape (not quoted strings joined with . $var .): {lines[0].strip()[:80]}'
     out = ''
     for lit, var in re.findall(r"'((?:[^'\\]|\\.)*)'|\$(\w+)", m.group(1)):
         out += 'TOKEN' if var else re.sub(r"\\([\\'])", r'\1', lit)
-    return out
+    return out, None
+
+def read(p):
+    """Text of p, or None after noting it as broken: an unreadable copy (permissions, bytes that are not UTF-8) must give
+    exit 2, not a traceback (Python exits 1 on a traceback, which here would read as "drift")."""
+    try:
+        return p.read_text(encoding='utf-8')  # explicit: the files hold …, — and →, so the container locale must not matter
+    except (OSError, UnicodeDecodeError) as e:
+        broken.append(f'{p.name}: cannot be read ({type(e).__name__}: {e})')
+        return None
 
 def line_is(src, fname, key):
     lines = [l for l in src.splitlines() if re.match(r'\s*' + re.escape(key if key.startswith('_') else '$' + key) + r'\s*=', l)]
     if lines != [CANON[key]]:
         drift.append(f'{fname}: {key} line is not the canonical one: {lines or "(missing)"}')
 
-others = sorted(p.name for p in here.glob('*.php') if re.search(r'\$attrs\b|dti-leadmagnet-cta', p.read_text()) and p.name not in EXPECTED)
+others = sorted(p.name for p in here.glob('*.php') if p.name not in EXPECTED and re.search(r'\$attrs\b|dti-leadmagnet-cta', read(p) or ''))
 if others:
     drift.append('scripts with a box pattern that this check does not know (add them to EXPECTED): ' + ', '.join(others))
 
@@ -60,10 +71,15 @@ for name in EXPECTED:
     p = here / name
     if not p.is_file():
         broken.append(f'{name}: missing'); continue
-    s = p.read_text()
-    a, c = php_str(s, 'attrs'), php_str(s, 'cls')
+    s = read(p)
+    if s is None:
+        continue
+    aug = re.findall(r'^\s*(\$(?:attrs|cls|tok|marker|markerRb|boxes))\s*\.=', s, re.M)
+    if aug:
+        broken.append(f'{name}: ' + ', '.join(sorted(set(aug))) + ' changed with .= after its line: not checked, refused')
+    (a, wa), (c, wc) = php_str(s, 'attrs'), php_str(s, 'cls')
     if a is None or c is None:
-        broken.append(f'{name}: $attrs / $cls line not found or not a single quoted-string line'); continue
+        broken.append(f'{name}: ' + '; '.join(w for w in (wa, wc) if w)); continue
     attrs[name] = a
     cls[name] = c if name in TAUTAN else c.replace('dti-leadmagnet-cta', 'TOKEN')
     for key in (['boxes'] if name in TAUTAN else ['marker', 'markerRb']):
@@ -71,9 +87,9 @@ for name in EXPECTED:
     if name in TAUTAN:
         if c.count('TOKEN') != 2 or 'dti-' in c:
             drift.append(f'{name}: $cls must use $tok twice and spell no class itself')
-        t = php_str(s, 'tok')
+        t, wt = php_str(s, 'tok')
         if t is None or set(re.findall(r'[\w-]+', t.replace('?:', ''))) != TAUTAN[name]:
-            drift.append(f'{name}: $tok is not exactly {sorted(TAUTAN[name])}: {t}')
+            drift.append(f'{name}: $tok is not exactly {sorted(TAUTAN[name])}: {t if t is not None else wt}')
     elif c.count('dti-leadmagnet-cta') != 2:
         drift.append(f'{name}: $cls must name dti-leadmagnet-cta twice')
 
@@ -97,11 +113,29 @@ py = here / 'pilot-cek.py'
 ns = {}
 if not py.is_file():
     broken.append('pilot-cek.py: missing')
-else:
-    src = py.read_text()
-    for node in ast.parse(src).body:
-        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ('_TOK', '_ATTRS', '_CLS'):
-            exec(compile(ast.Module([node], []), str(py), 'exec'), ns)
+elif (src := read(py)) is not None:
+    def str_expr(node):
+        """Value of a string literal, a name already read here, or `+` of those; anything else (a call, another name)
+        is refused instead of run, so a changed pilot-cek.py can neither execute code here nor crash into exit 1."""
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, ast.Name) and node.id in ns:
+            return ns[node.id]
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            return str_expr(node.left) + str_expr(node.right)
+        raise ValueError(ast.dump(node)[:80])
+    try:
+        body = ast.parse(src).body
+    except (SyntaxError, ValueError) as e:  # a syntax error or NUL byte must give exit 2, not a traceback (exit 1)
+        broken.append(f'pilot-cek.py: cannot be parsed ({type(e).__name__}: {e})'); body = []
+    for node in body:
+        if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id in ('_TOK', '_ATTRS', '_CLS'):
+            broken.append(f'pilot-cek.py:{node.lineno}: {node.target.id} is changed with an augmented assignment (+= …): not checked, refused')
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ('_TOK', '_ATTRS', '_CLS'):
+            try:
+                ns[node.targets[0].id] = str_expr(node.value)
+            except ValueError as e:
+                broken.append(f'pilot-cek.py:{node.lineno}: {node.targets[0].id} is not plain string literals joined with + ({e})')
     line_is(src, 'pilot-cek.py', '_KEEP')
     if not all(k in ns for k in ('_TOK', '_ATTRS', '_CLS')):
         broken.append('pilot-cek.py: _TOK / _ATTRS / _CLS not found as plain assignments')
