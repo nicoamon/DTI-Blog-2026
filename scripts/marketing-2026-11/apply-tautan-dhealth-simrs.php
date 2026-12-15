@@ -1,7 +1,7 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
 /** amon-dti-marketing brief 3 Des 2026 (Nico chose "Tautan internal (Recommended)" in amon-dti-marketing):
- *  /home/nico/AMON-Vault/2-AMON-Group/DTI/Brief-Tautan-Internal-DHealth-SIMRS-2026-12-03.md
+ *  vault note "Brief-Tautan-Internal-DHealth-SIMRS-2026-12-03" (DTI folder)
  *  One contextual body link per SIMRS article to the DHealth SIMRS product page, with varied anchors.
  *  Title, meta, H1 and slug are never touched: only post_content, by one exact string replacement per post.
  *  SCOPE NOTE (Night Shift 4c0e9919ec, 4 Des): this is more than inserting a link. In four posts the sentence that carries

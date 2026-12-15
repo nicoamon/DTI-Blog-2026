@@ -1,7 +1,7 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
 /** amon-dti-marketing brief 13 Des 2026 (Nico chose "Kirim brief (Recommended)" in amon-dti-marketing):
- *  /home/nico/AMON-Vault/2-AMON-Group/DTI/Brief-Tautan-Internal-Kueri-11-20-2026-12-13.md
+ *  vault note "Brief-Tautan-Internal-Kueri-11-20-2026-12-13" (DTI folder)
  *  One contextual body link per article to the main-site page that matches a non-brand query stuck at GSC position
  *  11-20 (psre, API e-Meterai, e-KYC, GeoAI, ITAD). Title, meta, H1 and slug are never touched: only post_content,
  *  by one exact string replacement per post.
