@@ -15,7 +15,7 @@ def cells(s): return re.findall(r'<t[hd]\b[^>]*>(.*?)</t[hd]>', s, re.S)
 # nothing right after a quoted value. The class must hold the whole token, bounded by whitespace or its own quote
 # (not dti-leadmagnet-cta-wrap, not data-class=, not a="x'dfig"). Case-insensitive, like the browser.
 # Unquoted values are possessive (++, Python 3.11+): a/b=c/b=c… splits one way only, so no runaway backtracking.
-_TOK = r'(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-links|dfig)'
+_TOK = r'(?:dti-snippet-answer|dti-product-cta|dti-leadmagnet-cta|dti-related-links|dti-related-lp|dti-legacy-cluster-links|dfig)'
 # Same pattern as $attrs/$cls in the PHP box scripts: after changing it, run python3 cek-pola-box.py (fails on drift).
 _ATTRS = r'(?:(?:[\s/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*'
 _CLS = (r'(?:[\s/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' + _TOK + r'(?=[\s"])[^"]*"'

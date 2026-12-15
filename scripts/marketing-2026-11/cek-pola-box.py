@@ -13,7 +13,7 @@ Checked, strictly (a line that changes shape fails instead of being skipped):
 - $attrs: the same in every PHP copy and equal to pilot-cek.py's _ATTRS;
 - $cls: the same in every copy with the class token replaced by TOKEN (the lead-magnet scripts spell the token,
   the apply-tautan scripts use $tok exactly twice);
-- $tok in each link script holds exactly its class set (TAUTAN), and the four shared ones are in pilot-cek.py's _TOK;
+- $tok in each link script holds exactly its class set (TAUTAN), and every one of those classes is in pilot-cek.py's _TOK;
 - the whole $marker / $markerRb / $boxes line and the whole _KEEP line equal the canonical text below.
 When you change a pattern on purpose, change every copy AND the canonical text here in the same commit."""
 import ast, collections, pathlib, re, sys
@@ -146,7 +146,8 @@ elif (src := read(py)) is not None:
             drift.append('pilot-cek.py: _ATTRS differs from $attrs in the PHP scripts')
         if ref_cls is not None and norm(ns['_CLS'].replace(ns['_TOK'], 'TOKEN')) != norm(ref_cls):
             drift.append('pilot-cek.py: _CLS differs from $cls in the PHP scripts (token aside)')
-        missing = TOKENS - set(re.findall(r'[\w-]+', ns['_TOK'].replace('?:', '')))
+        # every class a link script protects is protected by pilot-cek.py too (a humanizer rewrite must not alter those boxes)
+        missing = set().union(TOKENS, *TAUTAN.values()) - set(re.findall(r'[\w-]+', ns['_TOK'].replace('?:', '')))
         if missing:
             drift.append(f'pilot-cek.py: _TOK lacks {sorted(missing)}')
 
