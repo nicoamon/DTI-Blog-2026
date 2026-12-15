@@ -106,14 +106,15 @@ foreach ($posts as $id => [$slug, $path, $anchor, $old, $new]) {
   if (!$rollback && $bodyLinks($c, $id, $path) > 0) { WP_CLI::warning("$id: already links to $path from body text — skipped"); continue; }
   $n = substr_count($c, $from);
   // A body link: the text must be outside every protected box (CTA, related-links, dti-related-lp …), not inside one.
-  if ($n === 1 && substr_count($outsideBoxes($c, $id), $from) !== 1) { WP_CLI::warning("$id: the text sits inside a protected box, not in the body — skipped"); continue; }
+  // Forward only: a rollback restores the exact original bytes, and an unrelated box must never block that undo.
+  if (!$rollback && $n === 1 && substr_count($outsideBoxes($c, $id), $from) !== 1) { WP_CLI::warning("$id: the text sits inside a protected box, not in the body — skipped"); continue; }
   if ($n !== 1) { WP_CLI::warning("$id: expected text found $n times (need exactly 1) — skipped" . ($rollback ? '; edited since? remove the link by hand or restore the WP revision' : '')); continue; }
   // The text must not sit inside a link already: <a> in <a> is invalid HTML, the browser splits it and the anchor changes.
-  // Count opening vs closing <a> tags before it; more opens than closes = inside a link -> refuse this post.
-  $before = substr($c, 0, strpos($c, $from));
-  $ao = preg_match_all('/<a\b/i', $before); $ac = preg_match_all('/<\/a\s*>/i', $before);
+  // The last <a> before it opened after the last </a> = inside a link -> refuse this post (forward only, as above).
+  $before = $rollback ? '' : substr($c, 0, strpos($c, $from));
+  $ao = preg_match_all('/<a\b/i', $before, $om, PREG_OFFSET_CAPTURE); $ac = preg_match_all('/<\/a\s*>/i', $before, $cm, PREG_OFFSET_CAPTURE);
   if ($ao === false || $ac === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
-  if ($ao > $ac) { WP_CLI::warning("$id: the text sits inside an existing link (<a> opened before it, not closed) — skipped, link it by hand"); continue; }
+  if ($ao && (!$ac || end($om[0])[1] > end($cm[0])[1])) { WP_CLI::warning("$id: the text sits inside an existing link (<a> opened before it, not closed) — skipped, link it by hand"); continue; }
   $out = str_replace($from, $to, $c);
   $hb = preg_match_all('/<h[1-6]\b/i', $c); $ha = preg_match_all('/<h[1-6]\b/i', $out);
   $lb = preg_match_all('/<a\b/i', $c); $la = preg_match_all('/<a\b/i', $out);
