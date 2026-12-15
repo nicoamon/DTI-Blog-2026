@@ -75,7 +75,7 @@ $tok = '(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answ
 $attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
 $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' . $tok . '(?=[\s"])[^"]*"|\'(?:[^\']*\s)?' . $tok . '(?=[\s\'])[^\']*\')';
 $boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';
-$bodyLinks = static function (string $c, int $id, string $path) use ($boxes): int { // links to $path outside the protected boxes
+$outsideBoxes = static function (string $c, int $id) use ($boxes): string { // the content with every protected box cut out
   $nb = preg_match_all($boxes, $c, $bm, PREG_SET_ORDER);
   if ($nb === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   foreach ($bm as $b) {
@@ -85,6 +85,10 @@ $bodyLinks = static function (string $c, int $id, string $path) use ($boxes): in
   }
   $outside = preg_replace($boxes, '', $c);
   if ($outside === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+  return $outside;
+};
+$bodyLinks = static function (string $c, int $id, string $path) use ($outsideBoxes): int { // links to $path outside the protected boxes
+  $outside = $outsideBoxes($c, $id);
   // Only this site (relative, or dtisolution.id with or without www/scheme): another site with the same path is not "already linked".
   $n = preg_match_all('~href\s*=\s*["\'](?:(?:https?:)?//(?:www\.)?dtisolution\.id(?::\d+)?)?' . preg_quote(rtrim($path, '/'), '~') . '/?(?:[#?][^"\']*)?["\']~i', $outside);
   if ($n === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // never read as "no link"
@@ -101,6 +105,8 @@ foreach ($posts as $id => [$slug, $path, $anchor, $old, $new]) {
   if (!$rollback && strpos($c, '<!-- wp:') !== false) { WP_CLI::warning("$id: block-editor content — skipped, link it by hand"); continue; }
   if (!$rollback && $bodyLinks($c, $id, $path) > 0) { WP_CLI::warning("$id: already links to $path from body text — skipped"); continue; }
   $n = substr_count($c, $from);
+  // A body link: the text must be outside every protected box (CTA, related-links, dti-related-lp …), not inside one.
+  if ($n === 1 && substr_count($outsideBoxes($c, $id), $from) !== 1) { WP_CLI::warning("$id: the text sits inside a protected box, not in the body — skipped"); continue; }
   if ($n !== 1) { WP_CLI::warning("$id: expected text found $n times (need exactly 1) — skipped" . ($rollback ? '; edited since? remove the link by hand or restore the WP revision' : '')); continue; }
   // The text must not sit inside a link already: <a> in <a> is invalid HTML, the browser splits it and the anchor changes.
   // Count opening vs closing <a> tags before it; more opens than closes = inside a link -> refuse this post.
