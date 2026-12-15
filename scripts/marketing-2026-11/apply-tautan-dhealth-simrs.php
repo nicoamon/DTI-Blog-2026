@@ -71,7 +71,8 @@ $bodyLinks = static function (string $c, int $id) use ($boxes): int { // product
   }
   $outside = preg_replace($boxes, '', $c);
   if ($outside === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
-  $n = preg_match_all('~href\s*=\s*["\'][^"\']*/id/produk/dhealth-simrs/?(?:[#?][^"\']*)?["\']~i', $outside);
+  // Only this site (relative, or dtisolution.id with or without www/scheme): another site with the same path is not "already linked".
+  $n = preg_match_all('~href\s*=\s*["\'](?:(?:https?:)?//(?:www\.)?dtisolution\.id(?::\d+)?)?/id/produk/dhealth-simrs/?(?:[#?][^"\']*)?["\']~i', $outside);
   if ($n === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // never read as "no link"
   return $n;
 };
