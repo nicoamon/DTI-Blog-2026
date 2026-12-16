@@ -111,7 +111,9 @@ foreach ($posts as $id => [$slug, $path, $anchor, $old, $new]) {
   if ($n !== 1) { WP_CLI::warning("$id: expected text found $n times (need exactly 1) — skipped" . ($rollback ? '; edited since? remove the link by hand or restore the WP revision' : '')); continue; }
   // The text must not sit inside a link already: <a> in <a> is invalid HTML, the browser splits it and the anchor changes.
   // The last <a> before it opened after the last </a> = inside a link -> refuse this post (forward only, as above).
-  $before = $rollback ? '' : substr($c, 0, strpos($c, $from));
+  // Comments, <script> and <style> are not markup the browser nests links in: leave them out of the count.
+  $before = $rollback ? '' : preg_replace('/<!--.*?-->|<(script|style)\b.*?<\/\1\s*>/si', '', substr($c, 0, strpos($c, $from)));
+  if ($before === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   $ao = preg_match_all('/<a\b/i', $before, $om, PREG_OFFSET_CAPTURE); $ac = preg_match_all('/<\/a\s*>/i', $before, $cm, PREG_OFFSET_CAPTURE);
   if ($ao === false || $ac === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   if ($ao && (!$ac || end($om[0])[1] > end($cm[0])[1])) { WP_CLI::warning("$id: the text sits inside an existing link (<a> opened before it, not closed) — skipped, link it by hand"); continue; }
