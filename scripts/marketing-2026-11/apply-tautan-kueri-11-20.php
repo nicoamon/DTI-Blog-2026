@@ -74,6 +74,11 @@ $tok = '(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answ
 // Same pattern is copied in 6 PHP scripts + pilot-cek.py: after changing it, run python3 cek-pola-box.py (fails on drift).
 $attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
 $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' . $tok . '(?=[\s"])[^"]*"|\'(?:[^\']*\s)?' . $tok . '(?=[\s\'])[^\']*\')';
+// "This site" for the already-linked check: dtisolution.id plus the host this run is on (staging content links to
+// dti.amon.id, so a staging dry run reads the same as prod). Not recognised, so such a post would get a second link:
+// hrefs spelled with HTML entities (&#47;) and relative hrefs without a leading '/' (from /blog/<slug>/ those point
+// elsewhere anyway). Neither occurs in these posts; check by hand if the content changes.
+$siteRe = '(?:dtisolution\.id' . ($host !== '' && $host !== 'dtisolution.id' ? '|' . preg_quote(preg_replace('/^www\./', '', $host), '~') : '') . ')';
 $boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';
 $outsideBoxes = static function (string $c, int $id) use ($boxes): string { // the content with every protected box cut out
   $nb = preg_match_all($boxes, $c, $bm, PREG_SET_ORDER);
@@ -87,10 +92,10 @@ $outsideBoxes = static function (string $c, int $id) use ($boxes): string { // t
   if ($outside === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   return $outside;
 };
-$bodyLinks = static function (string $c, int $id, string $path) use ($outsideBoxes): int { // links to $path outside the protected boxes
+$bodyLinks = static function (string $c, int $id, string $path) use ($outsideBoxes, $siteRe): int { // links to $path outside the protected boxes
   $outside = $outsideBoxes($c, $id);
-  // Only this site (relative, or dtisolution.id with or without www/scheme): another site with the same path is not "already linked".
-  $n = preg_match_all('~href\s*=\s*["\'](?:(?:https?:)?//(?:www\.)?dtisolution\.id(?::\d+)?)?' . preg_quote(rtrim($path, '/'), '~') . '/?(?:[#?][^"\']*)?["\']~i', $outside);
+  // Only this site (relative, or $siteRe with or without www/scheme): another site with the same path is not "already linked".
+  $n = preg_match_all('~href\s*=\s*["\'](?:(?:https?:)?//(?:www\.)?' . $siteRe . '(?::\d+)?)?' . preg_quote(rtrim($path, '/'), '~') . '/?(?:[#?][^"\']*)?["\']~i', $outside);
   if ($n === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // never read as "no link"
   return $n;
 };
