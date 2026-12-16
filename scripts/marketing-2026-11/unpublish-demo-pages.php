@@ -106,7 +106,9 @@ foreach ($pages as $p) {
   // published), so drafting the page does not change that — but say so when it is not the audited target.
   // Compare as site paths ($same_site, defined once above the loop).
   // Only when a redirect exists ($hit_to is set): short-circuit, no path work for pages without one.
+  // $to_a/$to_b exist only for this comparison (short-circuit may leave them unset): never read them after this line.
   $elsewhere = $exists && (($to_a = $same_site($hit_to)) === null || ($to_b = $same_site($dest)) === null || $to_a !== $to_b);
+  unset($to_a, $to_b);
   if ($elsewhere) WP_CLI::warning("{$p->ID} {$src}: existing redirect ($hit_cmp) goes to '$hit_to', not $dest — left as is; change it in Rank Math → Redirections if that is wrong.");
   $log("{$p->ID} {$src} → draft + 301 to " . ($elsewhere ? $hit_to : $dest) . ($exists === null ? '' : ($exists ? ' (redirect already exists)' : ' (redirect to create)')));
   if ($dry) { if ($exists === true) $existing++; elseif ($exists === false) $created++; continue; }
