@@ -126,14 +126,30 @@ elif (src := read(py)) is not None:
         raise ValueError(ast.dump(node)[:80])
     try:
         body = ast.parse(src).body
-    except (SyntaxError, ValueError) as e:  # a syntax error or NUL byte must give exit 2, not a traceback (exit 1)
+    except (SyntaxError, ValueError, RecursionError, MemoryError) as e:  # syntax error, NUL byte, absurd nesting: exit 2, not a traceback (exit 1)
         broken.append(f'pilot-cek.py: cannot be parsed ({type(e).__name__}: {e})'); body = []
+    # The value checked must be the value the script runs with: an assignment to these names anywhere below the top
+    # level (inside if / try / for / def / class) could replace it at run time, so it is refused instead of ignored.
+    top = {id(n) for n in body}
+    for node in (n for t in body for n in ast.walk(t)):
+        if id(node) in top and isinstance(node, (ast.Assign, ast.AugAssign)):
+            continue  # top-level = and += are handled below
+        tgts = (node.targets if isinstance(node, ast.Assign) else
+                [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.NamedExpr, ast.For, ast.AsyncFor, ast.comprehension)) else
+                [node.optional_vars] if isinstance(node, ast.withitem) and node.optional_vars else
+                [ast.Name(node.asname or node.name.split('.')[0])] if isinstance(node, ast.alias) else [])
+        for t in tgts:
+            for n in ast.walk(t):
+                if isinstance(n, ast.Name) and n.id in ('_TOK', '_ATTRS', '_CLS'):
+                    broken.append(f'pilot-cek.py:{getattr(node, "lineno", "?")}: {n.id} assigned other than by one top-level `=`: not checked, refused')
     for node in body:
         if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and node.target.id in ('_TOK', '_ATTRS', '_CLS'):
             broken.append(f'pilot-cek.py:{node.lineno}: {node.target.id} is changed with an augmented assignment (+= …): not checked, refused')
         if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id in ('_TOK', '_ATTRS', '_CLS'):
             try:
                 ns[node.targets[0].id] = str_expr(node.value)
+            except (RecursionError, MemoryError) as e:
+                broken.append(f'pilot-cek.py:{node.lineno}: {node.targets[0].id} expression too deep to read ({type(e).__name__})')
             except ValueError as e:
                 broken.append(f'pilot-cek.py:{node.lineno}: {node.targets[0].id} is not plain string literals joined with + ({e})')
     line_is(src, 'pilot-cek.py', '_KEEP')
