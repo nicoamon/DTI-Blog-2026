@@ -21,7 +21,7 @@ import ast, collections, pathlib, re, sys
 here = pathlib.Path(__file__).resolve().parent
 LEAD = ['apply-leadmagnet-cta.php', 'apply-leadmagnet-cta-5233.php', 'apply-leadmagnet-cta-5527.php', 'apply-leadmagnet-cta-5697.php']
 TOKENS = {'dti-product-cta', 'dti-related-links', 'dti-leadmagnet-cta', 'dti-snippet-answer'}  # the box classes pilot-cek.py must protect too
-TAUTAN = {'apply-tautan-dhealth-simrs.php': TOKENS,  # link scripts: $tok = exactly this set
+TAUTAN = {'apply-tautan-dhealth-simrs.php': TOKENS | {'dti-related-lp', 'dti-legacy-cluster-links'},  # link scripts: $tok = exactly this set
           'apply-tautan-kueri-11-20.php': TOKENS | {'dti-related-lp', 'dti-legacy-cluster-links'}}
 EXPECTED = LEAD + list(TAUTAN)
 CANON = {  # whole lines, as written in the files
