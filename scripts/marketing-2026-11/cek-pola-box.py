@@ -132,9 +132,12 @@ elif (src := read(py)) is not None:
     # level (inside if / try / for / def / class) could replace it at run time, so it is refused instead of ignored.
     top = {id(n) for n in body}
     for node in (n for t in body for n in ast.walk(t)):
-        if id(node) in top and isinstance(node, (ast.Assign, ast.AugAssign)):
-            continue  # top-level = and += are handled below
-        tgts = (node.targets if isinstance(node, ast.Assign) else
+        if id(node) in top and (isinstance(node, ast.AugAssign) or
+                                isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
+            continue  # one top-level `name = …` and += are handled below; chained (a = b = …) and tuple targets are not
+        named = getattr(node, 'name', None) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) else None
+        tgts = ([ast.Name(named)] if isinstance(named, str) else
+                node.targets if isinstance(node, (ast.Assign, ast.Delete)) else
                 [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.NamedExpr, ast.For, ast.AsyncFor, ast.comprehension)) else
                 [node.optional_vars] if isinstance(node, ast.withitem) and node.optional_vars else
                 [ast.Name(node.asname or node.name.split('.')[0])] if isinstance(node, ast.alias) else [])

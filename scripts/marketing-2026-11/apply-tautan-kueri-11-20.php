@@ -78,7 +78,8 @@ $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' . $tok . '(?=[\s"])[
 // dti.amon.id, so a staging dry run reads the same as prod). Not recognised, so such a post would get a second link:
 // hrefs spelled with HTML entities (&#47;) and relative hrefs without a leading '/' (from /blog/<slug>/ those point
 // elsewhere anyway). Neither occurs in these posts; check by hand if the content changes.
-$siteRe = '(?:dtisolution\.id' . ($host !== '' && $host !== 'dtisolution.id' ? '|' . preg_quote(preg_replace('/^www\./', '', $host), '~') : '') . ')';
+$bare = preg_replace('/^www\./', '', $host);
+$siteRe = '(?:dtisolution\.id' . ($bare !== '' && $bare !== 'dtisolution.id' ? '|' . preg_quote($bare, '~') : '') . ')';
 $boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';
 $outsideBoxes = static function (string $c, int $id) use ($boxes): string { // the content with every protected box cut out
   $nb = preg_match_all($boxes, $c, $bm, PREG_SET_ORDER);
