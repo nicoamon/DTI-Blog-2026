@@ -56,12 +56,18 @@ $posts = [
 // whitespace or its own quote (not dti-product-cta-wrap, not data-class=, no mixed quotes), case-insensitive, stray '/'
 // allowed. A box holding its own tag (<div> in a <div> box) would be cut at the first inner close tag and hide what
 // follows, so such a post is refused instead of guessed.
-$tok = '(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answer)';
+$tok = '(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answer|dti-related-lp|dti-legacy-cluster-links)';
 // Same pattern is copied in 6 PHP scripts + pilot-cek.py: after changing it, run python3 cek-pola-box.py (fails on drift).
 $attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
 $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' . $tok . '(?=[\s"])[^"]*"|\'(?:[^\']*\s)?' . $tok . '(?=[\s\'])[^\']*\')';
+// "This site" for the already-linked check: dtisolution.id plus the host this run is on (staging content links to
+// dti.amon.id, so a staging dry run reads the same as prod). Not recognised, so such a post would get a second link:
+// hrefs spelled with HTML entities (&#47;) and relative hrefs without a leading '/' (from /blog/<slug>/ those point
+// elsewhere anyway). Neither occurs in these posts; check by hand if the content changes.
+$bare = preg_replace('/^www\./', '', $host);
+$siteRe = '(?:dtisolution\.id' . ($bare !== '' && $bare !== 'dtisolution.id' ? '|' . preg_quote($bare, '~') : '') . ')';
 $boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';
-$bodyLinks = static function (string $c, int $id) use ($boxes): int { // product-page links outside the protected boxes
+$outsideBoxes = static function (string $c, int $id) use ($boxes): string { // the content with every protected box cut out
   $nb = preg_match_all($boxes, $c, $bm, PREG_SET_ORDER);
   if ($nb === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   foreach ($bm as $b) {
@@ -71,8 +77,12 @@ $bodyLinks = static function (string $c, int $id) use ($boxes): int { // product
   }
   $outside = preg_replace($boxes, '', $c);
   if ($outside === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
-  // Only this site (relative, or dtisolution.id with or without www/scheme): another site with the same path is not "already linked".
-  $n = preg_match_all('~href\s*=\s*["\'](?:(?:https?:)?//(?:www\.)?dtisolution\.id(?::\d+)?)?/id/produk/dhealth-simrs/?(?:[#?][^"\']*)?["\']~i', $outside);
+  return $outside;
+};
+$bodyLinks = static function (string $c, int $id) use ($outsideBoxes, $siteRe): int { // product-page links outside the protected boxes
+  $outside = $outsideBoxes($c, $id);
+  // Only this site (relative, or $siteRe with or without www/scheme): another site with the same path is not "already linked".
+  $n = preg_match_all('~href\s*=\s*["\'](?:(?:https?:)?//(?:www\.)?' . $siteRe . '(?::\d+)?)?/id/produk/dhealth-simrs/?(?:[#?][^"\']*)?["\']~i', $outside);
   if ($n === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written'); // never read as "no link"
   return $n;
 };
@@ -87,7 +97,15 @@ foreach ($posts as $id => [$slug, $anchor, $old, $new]) {
   if (!$rollback && strpos($c, '<!-- wp:') !== false) { WP_CLI::warning("$id: block-editor content — skipped, link it by hand"); continue; }
   if (!$rollback && $bodyLinks($c, $id) > 0) { WP_CLI::warning("$id: already links to the product page from body text — skipped"); continue; }
   $n = substr_count($c, $from);
+  // Same guards as apply-tautan-kueri-11-20.php, forward only (a rollback restores exact bytes and must never be blocked):
+  // the text must be outside every protected box, and must not already sit inside a link (<a> in <a> is invalid HTML).
+  if (!$rollback && $n === 1 && substr_count($outsideBoxes($c, $id), $from) !== 1) { WP_CLI::warning("$id: the text sits inside a protected box, not in the body — skipped"); continue; }
   if ($n !== 1) { WP_CLI::warning("$id: expected text found $n times (need exactly 1) — skipped" . ($rollback ? '; edited since? remove the link by hand or restore the WP revision' : '')); continue; }
+  $before = $rollback ? '' : preg_replace('/<!--.*?-->|<(script|style)\b.*?<\/\1\s*>/si', '', substr($c, 0, strpos($c, $from)));
+  if ($before === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+  $ao = preg_match_all('/<a\b/i', $before, $om, PREG_OFFSET_CAPTURE); $ac = preg_match_all('/<\/a\s*>/i', $before, $cm, PREG_OFFSET_CAPTURE);
+  if ($ao === false || $ac === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+  if ($ao && (!$ac || end($om[0])[1] > end($cm[0])[1])) { WP_CLI::warning("$id: the text sits inside an existing link (<a> opened before it, not closed) — skipped, link it by hand"); continue; }
   $out = str_replace($from, $to, $c);
   $hb = preg_match_all('/<h[1-6]\b/i', $c); $ha = preg_match_all('/<h[1-6]\b/i', $out);
   $lb = preg_match_all('/<a\b/i', $c); $la = preg_match_all('/<a\b/i', $out);
