@@ -17,6 +17,8 @@ Checked, strictly (a line that changes shape fails instead of being skipped):
 - the whole $marker / $markerRb / $boxes line and the whole _KEEP line equal the canonical text below.
 - the // shared-defs and // shared-guards blocks ($siteRe, $hidden, $outsideBoxes and the in-box / hidden / in-tag /
   in-link guards) appear once in each link script and are byte-identical across them.
+  Only the text is compared: code outside the blocks ($bodyLinks, the [$from, $to] line, anything added after a
+  block) and a block commented out in both copies are not checked.
 When you change a pattern on purpose, change every copy AND the canonical text here in the same commit."""
 import ast, collections, pathlib, re, sys
 

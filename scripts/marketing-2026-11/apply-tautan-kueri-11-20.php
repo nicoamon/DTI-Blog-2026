@@ -126,9 +126,12 @@ foreach ($posts as $id => [$slug, $path, $anchor, $old, $new]) {
   if (!$rollback && substr_count($vis, $from) !== 1) { WP_CLI::warning("$id: the text sits inside a comment, <script>, <style> or <textarea> — skipped"); continue; }
   $before = $rollback ? '' : preg_replace($hidden, '', substr($c, 0, strpos($c, $from)));
   if ($before === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
-  // Nor inside a tag (an attribute value such as alt="…"): the last '<' before it must already be closed by a '>'.
-  // Not caught: an attribute value that itself holds '>' before the text; none in these posts.
-  $lt = strrpos($before, '<'); $gt = strrpos($before, '>');
+  // Nor inside a tag (an attribute value such as alt="…"): the last tag opening ('<' + letter, '/', '!' or '?'; a bare
+  // '<' as in "<2 detik" is text) before it must already be closed by a '>'. Not caught: an attribute value that itself
+  // holds '>' before the text, and a comment/<script>/<textarea> that is never closed; none in these posts.
+  $lm = preg_match('/.*\K<[a-z\/!?]/si', $before, $lmm, PREG_OFFSET_CAPTURE);
+  if ($lm === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+  $lt = $lm ? $lmm[0][1] : false; $gt = strrpos($before, '>');
   if (!$rollback && $lt !== false && ($gt === false || $lt > $gt)) { WP_CLI::warning("$id: the text sits inside a tag (an attribute value) — skipped, link it by hand"); continue; }
   // Nor inside a link already: <a> in <a> is invalid HTML, the browser splits it and the anchor changes.
   // The last <a> before it opened after the last </a> = inside a link -> refuse this post.
