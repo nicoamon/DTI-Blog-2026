@@ -26,6 +26,7 @@ Brief datang dari amon-dti-marketing; blog mengerjakan di staging lalu meminta A
 - [ ] BLB2 · Title/meta post 5313 (daftar PSrE berizin), opsi A — **due 2026-12-28** · amon-dti-blog · ⬜ *(brief ±25 Des, setelah evaluasi 24 Des)*
 - [ ] BLB3 · Title/meta post 5009 (PSrE Indonesia), opsi A — **due 2027-01-08** · amon-dti-blog · ⬜ *(≥1 minggu setelah judul 5313 tayang)*
 - [x] BLB4 · Pindah + ubah CTA lead magnet post 5663 (TTE RS), atribut data-cta — **due 2026-12-22** · amon-dti-blog · ✅ *(LIVE prod 19 Des 20:51 WIB, ACC Nico; event GA4 ACC terpisah; evaluasi ±16 Jan 2027)*
+- [x] BLB5 · Event GA4 cta_leadmagnet_click (post, resource) di tema blog — **due 2026-12-19** · amon-dti-blog · ✅ *(LIVE prod 19 Des 21:08 WIB, ACC Nico; custom dimension GA4 didaftarkan di sisi marketing)*
 
 ## L0-OPS — Kepatuhan repo dan alat
 
@@ -34,3 +35,4 @@ Repo memenuhi aturan coding mandat 17 Des: staging, Kanban, GitHub privat, agent
 - [x] BLO1 · Staging dti.amon.id (kontainer dti-blog-wp-staging) tercatat di cek-repo-daftar.tsv — **due 2026-12-17** · amon-dti-blog · ✅
 - [x] BLO2 · CLAUDE.md dan docs/roadmap.md dengan directive Kanban — **due 2026-12-17** · amon-dti-blog · ✅
 - [x] BLO3 · Hardening skrip tautan dan cek-pola-box (Night Shift 10–16 Des, main 69776e9) — **due 2026-12-17** · amon-dti-blog · ✅
+- [ ] BLO4 · Deploy functions.php main ke prod (perbaikan canonical Night Shift 168fd33439/7512be02c0 sudah di main, belum tayang) — **due 2026-12-31** · amon-dti-blog · ⬜ *(butuh ACC Nico; untuk permalink cantik perilakunya sama, jadi tidak mendesak)*
