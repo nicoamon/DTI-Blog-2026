@@ -6,6 +6,8 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  <strong>, not a heading, so the article outline is unchanged. Existing product CTA untouched.
  *  Internal links are relative and carry no UTM. Idempotent (marker class dti-leadmagnet-cta).
  *  Post 5189 is never touched (title test until 13 Dec).
+ *  Post 5663: from 19 Des the box is MOVED and reworded by apply-leadmagnet-cta-5663-pindah.php; undo that with ITS
+ *  rollback first (this script's rollback would remove the moved box, not put the 21 Nov box back).
  *  wp eval-file <this file> --user=<admin> [dry] | rollback [dry] */
 $dry = in_array('dry', $args ?? [], true);
 $rollback = in_array('rollback', $args ?? [], true);
@@ -38,7 +40,7 @@ $posts = [
 // (style="a"class="…"). Case-insensitive (/i): CLASS="DTI-LEADMAGNET-CTA" counts as a box too, so no second box goes in.
 // Unquoted values are possessive (++): a value like a/b=c/b=c… can then be split only one way (no runaway backtracking),
 // and id=a/class="…" stays one id value, as the browser reads it. The class token is bounded by whitespace or its own quote.
-// Same pattern is copied in 6 PHP scripts + pilot-cek.py: after changing it, run python3 cek-pola-box.py (fails on drift).
+// Same pattern is copied in 7 PHP scripts + pilot-cek.py: after changing it, run python3 cek-pola-box.py (fails on drift).
 $attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
 $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?dti-leadmagnet-cta(?=[\s"])[^"]*"|\'(?:[^\']*\s)?dti-leadmagnet-cta(?=[\s\'])[^\']*\')';
 // The close tag allows whitespace before > (</div >, as the editor may save it), like apply-tautan-dhealth-simrs.php and pilot-cek.py.
