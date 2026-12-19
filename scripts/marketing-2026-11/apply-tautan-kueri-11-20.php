@@ -74,12 +74,15 @@ $tok = '(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answ
 // Same pattern is copied in 6 PHP scripts + pilot-cek.py: after changing it, run python3 cek-pola-box.py (fails on drift).
 $attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
 $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' . $tok . '(?=[\s"])[^"]*"|\'(?:[^\']*\s)?' . $tok . '(?=[\s\'])[^\']*\')';
-// "This site" for the already-linked check: dtisolution.id plus the host this run is on (staging content links to
-// dti.amon.id, so a staging dry run reads the same as prod). Not recognised, so such a post would get a second link:
+// shared-defs:begin (identical in apply-tautan-kueri-11-20.php and apply-tautan-dhealth-simrs.php; cek-pola-box.py fails on drift)
+// "This site" for the already-linked check: dtisolution.id, the staging host dti.amon.id (content copied back from
+// staging may still point there), and the host this run is on. Not recognised, so such a post would get a second link:
 // hrefs spelled with HTML entities (&#47;) and relative hrefs without a leading '/' (from /blog/<slug>/ those point
 // elsewhere anyway). Neither occurs in these posts; check by hand if the content changes.
 $bare = preg_replace('/^www\./', '', $host);
-$siteRe = '(?:dtisolution\.id' . ($bare !== '' && $bare !== 'dtisolution.id' ? '|' . preg_quote($bare, '~') : '') . ')';
+$siteRe = '(?:dtisolution\.id|dti\.amon\.id' . ($bare !== '' && !in_array($bare, ['dtisolution.id', 'dti.amon.id'], true) ? '|' . preg_quote($bare, '~') : '') . ')';
+// Markup a browser never shows as text: a link inserted there is dead, and an <a> there does not nest.
+$hidden = '/<!--.*?-->|<(script|style|textarea)\b.*?<\/\1\s*>/si';
 $boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';
 $outsideBoxes = static function (string $c, int $id) use ($boxes): string { // the content with every protected box cut out
   $nb = preg_match_all($boxes, $c, $bm, PREG_SET_ORDER);
@@ -93,6 +96,7 @@ $outsideBoxes = static function (string $c, int $id) use ($boxes): string { // t
   if ($outside === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   return $outside;
 };
+// shared-defs:end
 $bodyLinks = static function (string $c, int $id, string $path) use ($outsideBoxes, $siteRe): int { // links to $path outside the protected boxes
   $outside = $outsideBoxes($c, $id);
   // Only this site (relative, or $siteRe with or without www/scheme): another site with the same path is not "already linked".
@@ -110,19 +114,28 @@ foreach ($posts as $id => [$slug, $path, $anchor, $old, $new]) {
   if (substr_count($c, $new) === ($rollback ? 0 : 1)) { WP_CLI::log("$id: " . ($rollback ? 'link not present — nothing to roll back' : 'link already present')); continue; }
   if (!$rollback && strpos($c, '<!-- wp:') !== false) { WP_CLI::warning("$id: block-editor content — skipped, link it by hand"); continue; }
   if (!$rollback && $bodyLinks($c, $id, $path) > 0) { WP_CLI::warning("$id: already links to $path from body text — skipped"); continue; }
+  // shared-guards:begin (identical in apply-tautan-kueri-11-20.php and apply-tautan-dhealth-simrs.php; cek-pola-box.py fails on drift)
+  // Every guard below is forward only: a rollback restores the exact original bytes and must never be blocked.
   $n = substr_count($c, $from);
   // A body link: the text must be outside every protected box (CTA, related-links, dti-related-lp …), not inside one.
-  // Forward only: a rollback restores the exact original bytes, and an unrelated box must never block that undo.
   if (!$rollback && $n === 1 && substr_count($outsideBoxes($c, $id), $from) !== 1) { WP_CLI::warning("$id: the text sits inside a protected box, not in the body — skipped"); continue; }
   if ($n !== 1) { WP_CLI::warning("$id: expected text found $n times (need exactly 1) — skipped" . ($rollback ? '; edited since? remove the link by hand or restore the WP revision' : '')); continue; }
-  // The text must not sit inside a link already: <a> in <a> is invalid HTML, the browser splits it and the anchor changes.
-  // The last <a> before it opened after the last </a> = inside a link -> refuse this post (forward only, as above).
-  // Comments, <script> and <style> are not markup the browser nests links in: leave them out of the count.
-  $before = $rollback ? '' : preg_replace('/<!--.*?-->|<(script|style)\b.*?<\/\1\s*>/si', '', substr($c, 0, strpos($c, $from)));
+  // The text must be visible: not in a comment, <script>, <style> or <textarea> (the link would be dead text there).
+  $vis = $rollback ? '' : preg_replace($hidden, '', $c);
+  if ($vis === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+  if (!$rollback && substr_count($vis, $from) !== 1) { WP_CLI::warning("$id: the text sits inside a comment, <script>, <style> or <textarea> — skipped"); continue; }
+  $before = $rollback ? '' : preg_replace($hidden, '', substr($c, 0, strpos($c, $from)));
   if ($before === null) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
+  // Nor inside a tag (an attribute value such as alt="…"): the last '<' before it must already be closed by a '>'.
+  // Not caught: an attribute value that itself holds '>' before the text; none in these posts.
+  $lt = strrpos($before, '<'); $gt = strrpos($before, '>');
+  if (!$rollback && $lt !== false && ($gt === false || $lt > $gt)) { WP_CLI::warning("$id: the text sits inside a tag (an attribute value) — skipped, link it by hand"); continue; }
+  // Nor inside a link already: <a> in <a> is invalid HTML, the browser splits it and the anchor changes.
+  // The last <a> before it opened after the last </a> = inside a link -> refuse this post.
   $ao = preg_match_all('/<a\b/i', $before, $om, PREG_OFFSET_CAPTURE); $ac = preg_match_all('/<\/a\s*>/i', $before, $cm, PREG_OFFSET_CAPTURE);
   if ($ao === false || $ac === false) WP_CLI::error("$id: regex error " . preg_last_error() . ' — nothing written');
   if ($ao && (!$ac || end($om[0])[1] > end($cm[0])[1])) { WP_CLI::warning("$id: the text sits inside an existing link (<a> opened before it, not closed) — skipped, link it by hand"); continue; }
+  // shared-guards:end
   $out = str_replace($from, $to, $c);
   $hb = preg_match_all('/<h[1-6]\b/i', $c); $ha = preg_match_all('/<h[1-6]\b/i', $out);
   $lb = preg_match_all('/<a\b/i', $c); $la = preg_match_all('/<a\b/i', $out);
