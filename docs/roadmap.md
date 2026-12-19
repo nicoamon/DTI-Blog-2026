@@ -9,7 +9,7 @@ Rincian tiap butir (jam tayang, baseline, rollback): `/home/nico/AMON-Vault/2-AM
 
 Perubahan konten blog yang sudah tayang dinilai 28 hari sesudah prod. Blog siaga menjalankan rollback bila evaluasi gagal dan Nico memilih membatalkan.
 
-- [ ] BLE1 · Evaluasi CTA lead magnet 5663/5165 (datasan) — **due 19 Des** · amon-dti-marketing · ⬜
+- [x] BLE1 · Evaluasi CTA lead magnet 5663/5165 (datasan) — **due 19 Des** · amon-dti-marketing · ✅ *(selesai 19 Des: CTA 5663 diganti, LIVE 20:51 WIB; 5165 diukur ulang 16 Jan 2027; tanpa rollback)*
 - [ ] BLE2 · Evaluasi 4 minggu pilot Humanizer batch 1 & 2 — **due 20 Des** · amon-dti-marketing · ⬜
 - [ ] BLE3 · Evaluasi CTA SIPNAP 5527 dan posisi tautan PSrE/EUDR 26 Nov — **due 24 Des** · amon-dti-marketing · ⬜
 - [ ] BLE4 · Evaluasi title/meta post 5301 (TTE vs basah) — **due 25 Des** · amon-dti-marketing · ⬜
