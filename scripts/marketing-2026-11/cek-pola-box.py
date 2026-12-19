@@ -131,12 +131,18 @@ elif (src := read(py)) is not None:
     # The value checked must be the value the script runs with: an assignment to these names anywhere below the top
     # level (inside if / try / for / def / class) could replace it at run time, so it is refused instead of ignored.
     top = {id(n) for n in body}
+    TypeAlias = getattr(ast, 'TypeAlias', None)  # absent before Python 3.12, where `type X = …` does not parse anyway
     for node in (n for t in body for n in ast.walk(t)):
         if id(node) in top and (isinstance(node, ast.AugAssign) or
                                 isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
             continue  # one top-level `name = …` and += are handled below; chained (a = b = …) and tuple targets are not
-        named = getattr(node, 'name', None) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) else None
+        # Out of scope (not a syntax form, so ast cannot see it): globals()[...] = …, exec/eval, setattr on the module.
+        if isinstance(node, ast.alias) and node.name == '*':  # `from m import *` may bind any of the three names
+            broken.append(f'pilot-cek.py:{getattr(node, "lineno", "?")}: star import may rebind _TOK / _ATTRS / _CLS: not checked, refused'); continue
+        named = (getattr(node, 'name', None) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) else
+                 node.rest if isinstance(node, ast.MatchMapping) else None)  # case {**_TOK}
         tgts = ([ast.Name(named)] if isinstance(named, str) else
+                [node.name] if TypeAlias is not None and isinstance(node, TypeAlias) else  # type _TOK = … (Python 3.12+)
                 node.targets if isinstance(node, (ast.Assign, ast.Delete)) else
                 [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign, ast.NamedExpr, ast.For, ast.AsyncFor, ast.comprehension)) else
                 [node.optional_vars] if isinstance(node, ast.withitem) and node.optional_vars else
