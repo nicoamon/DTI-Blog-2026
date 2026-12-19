@@ -50,4 +50,18 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', 'G-0ZFWTMD8SL');
+  // cta_leadmagnet_click (amon-dti-marketing brief + Nico's choice, 19 Des 2026): a click on the link inside a lead-magnet
+  // box marked data-cta="leadmagnet" (post 5663 from 19 Des) sends post + resource from the box's data-* attributes.
+  // Only the link counts (a click on the box background does not navigate). Beacon transport: the hit leaves before the
+  // page unloads. One listener on document, so boxes added later are covered and each click sends exactly one event.
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('[data-cta="leadmagnet"] a[href]') : null;
+    if (!a) return;
+    var box = a.closest('[data-cta="leadmagnet"]');
+    gtag('event', 'cta_leadmagnet_click', {
+      post: box.getAttribute('data-post') || '',
+      resource: box.getAttribute('data-resource') || '',
+      transport_type: 'beacon'
+    });
+  });
 </script>
