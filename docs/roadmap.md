@@ -25,6 +25,7 @@ Brief datang dari amon-dti-marketing; blog mengerjakan di staging lalu meminta A
 - [ ] BLB1 · Uji title/meta post 5165 (UU PDP), opsi A — **due 2026-12-21** · amon-dti-blog · ⬜ *(diajukan lagi setelah evaluasi CTA 5165 19 Des)*
 - [ ] BLB2 · Title/meta post 5313 (daftar PSrE berizin), opsi A — **due 2026-12-28** · amon-dti-blog · ⬜ *(brief ±25 Des, setelah evaluasi 24 Des)*
 - [ ] BLB3 · Title/meta post 5009 (PSrE Indonesia), opsi A — **due 2027-01-08** · amon-dti-blog · ⬜ *(≥1 minggu setelah judul 5313 tayang)*
+- [ ] BLB4 · Pindah + ubah CTA lead magnet post 5663 (TTE RS), atribut data-cta — **due 2026-12-22** · amon-dti-blog · 🟡 *(staging siap 19 Des, main fe593eb; menunggu ACC prod Nico; event GA4 ACC terpisah)*
 
 ## L0-OPS — Kepatuhan repo dan alat
 
