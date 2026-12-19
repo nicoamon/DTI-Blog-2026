@@ -71,7 +71,7 @@ $posts = [ // id => [slug, target path, anchor, old, new]
 // allowed. A box holding its own tag (<div> in a <div> box) would be cut at the first inner close tag and hide what
 // follows, so such a post is refused instead of guessed.
 $tok = '(?:dti-product-cta|dti-related-links|dti-leadmagnet-cta|dti-snippet-answer|dti-related-lp|dti-legacy-cluster-links)';
-// Same pattern is copied in 6 PHP scripts + pilot-cek.py: after changing it, run python3 cek-pola-box.py (fails on drift).
+// Same pattern is copied in 7 PHP scripts + pilot-cek.py: after changing it, run python3 cek-pola-box.py (fails on drift).
 $attrs = '(?:(?:[\s\/]+|(?<=["\'])(?=[^\s>]))(?!class\s*=)[^\s=>"\'\/]+(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'>]++))?)*';
 $cls = '(?:[\s\/]+|(?<=["\']))class\s*=\s*(?:"(?:[^"]*\s)?' . $tok . '(?=[\s"])[^"]*"|\'(?:[^\']*\s)?' . $tok . '(?=[\s\'])[^\']*\')';
 // shared-defs:begin (identical in apply-tautan-kueri-11-20.php and apply-tautan-dhealth-simrs.php; cek-pola-box.py fails on drift)
