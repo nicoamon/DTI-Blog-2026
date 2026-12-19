@@ -15,6 +15,8 @@ Checked, strictly (a line that changes shape fails instead of being skipped):
   the apply-tautan scripts use $tok exactly twice);
 - $tok in each link script holds exactly its class set (TAUTAN), and every one of those classes is in pilot-cek.py's _TOK;
 - the whole $marker / $markerRb / $boxes line and the whole _KEEP line equal the canonical text below.
+- the // shared-defs and // shared-guards blocks ($siteRe, $hidden, $outsideBoxes and the in-box / hidden / in-tag /
+  in-link guards) appear once in each link script and are byte-identical across them.
 When you change a pattern on purpose, change every copy AND the canonical text here in the same commit."""
 import ast, collections, pathlib, re, sys
 
@@ -30,7 +32,9 @@ CANON = {  # whole lines, as written in the files
     'boxes': r"""$boxes = '/<(div|p|figure)' . $attrs . $cls . $attrs . '[\s\/]*>(.*?)<\/\1\s*>/si';""",
     '_KEEP': r"""_KEEP = re.compile(r'<(div|p|figure)' + _ATTRS + _CLS + _ATTRS + r'[\s/]*>.*?</\1\s*>', re.S | re.I)""",
 }
+SHARED = ('shared-defs', 'shared-guards')  # marked blocks that must be byte-identical in every TAUTAN script
 drift, broken = [], []
+shared = {}  # block name -> {script: text}
 
 def php_str(src, name):
     """(value, None) for the single line `$name = '…' [. $x . '…']*;` with PHP single-quote escapes undone ($x becomes
@@ -85,6 +89,11 @@ for name in EXPECTED:
     for key in (['boxes'] if name in TAUTAN else ['marker', 'markerRb']):
         line_is(s, name, key)
     if name in TAUTAN:
+        for blk in SHARED:  # the guard code itself, not only the patterns, must stay the same in both link scripts
+            b = re.findall(r'^[ \t]*// ' + blk + r':begin\b.*?^[ \t]*// ' + blk + r':end[ \t]*$', s, re.S | re.M)
+            if len(b) != 1 or s.count(blk + ':begin') != 1 or s.count(blk + ':end') != 1:
+                drift.append(f'{name}: needs exactly one // {blk}:begin … // {blk}:end block'); continue
+            shared.setdefault(blk, {})[name] = b[0]
         if c.count('TOKEN') != 2 or 'dti-' in c:
             drift.append(f'{name}: $cls must use $tok twice and spell no class itself')
         t, wt = php_str(s, 'tok')
@@ -104,6 +113,10 @@ def odd_ones(values, what):
         if v != common:
             drift.append(f'{f}: {what} differs from the {n} matching copies')
     return common
+
+for blk, got in shared.items():
+    if len(set(got.values())) > 1:
+        drift.append(f'// {blk} block differs between ' + ', '.join(sorted(got)) + ' (diff them; change both in the same commit)')
 
 ref_attrs = odd_ones(attrs, '$attrs')
 ref_cls = odd_ones(cls, '$cls (token aside)')
