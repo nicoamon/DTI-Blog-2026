@@ -5,9 +5,12 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  Post 5663: the lead-magnet box added by apply-leadmagnet-cta.php (21 Nov, before the 2nd H2, about a third into the
  *  article) had zero downloads in 28 days. This script MOVES that one box (no second box) to right before the H2
  *  "Menghitung kesiapan sebelum go-live", i.e. after the section on legal proof / audit trail ("Hal yang sering
- *  disalahpahami"), and changes its copy from "legal validity" (which the article itself already covers) to the
- *  implementation checklist inside the same resource. Same resource: /id/resource/tilaka-legal-validity (no resource
- *  with a hospital-records checklist exists yet; need noted for amon-dti-marketing).
+ *  disalahpahami"), and changes its copy from "legal validity" (which the article itself already covers) to what the PDF
+ *  adds beyond the article: the evidentiary-strength comparison table, the PSrE certificate chain, non-repudiation and
+ *  audit trail (sections 02-04 of /home/nico/dti-website/public/resources/panduan-keabsahan-hukum-tte-psre-tilaka.pdf,
+ *  7 pages, as served on prod 19 Des). The PDF has NO checklist, although the resource page's highlights still list one
+ *  (reported to amon-dti-marketing). Same resource: /id/resource/tilaka-legal-validity; no hospital-records checklist
+ *  resource exists yet (need noted for amon-dti-marketing).
  *  The box carries data-cta / data-post / data-resource so a GA4 click event can be added later (separate ACC; not here).
  *  Exact-bytes swap: forward needs the old box + "\n\n" right before the old H2 exactly once; rollback needs the new box
  *  + "\n\n" right before the new H2 exactly once and puts the old bytes back, so the content returns byte-identical.
@@ -31,9 +34,9 @@ $oldBox = '<div class="dti-leadmagnet-cta" style="' . $style . '">'
   . '<br><a href="' . esc_url('/id/resource/tilaka-legal-validity') . '"><strong>' . esc_html('Unduh panduannya →') . '</strong></a></div>';
 // Relative link on purpose (as in apply-leadmagnet-cta.php): prod resolves it on the main site; on staging it is a 404.
 $newBox = '<div class="dti-leadmagnet-cta" data-cta="leadmagnet" data-post="5663" data-resource="tilaka-legal-validity" style="' . $style . '">'
-  . '<strong>' . esc_html('Checklist gratis: implementasi TTE tersertifikasi') . '</strong><br>'
-  . esc_html('Daftar periksa sebelum go-live: kebutuhan, integrasi dengan PSrE, tata kelola, dan bukti. Bagian dari panduan PDF yang juga memuat diagram TTE tersertifikasi dan tidak tersertifikasi. Bisa langsung dipakai di rapat komite rekam medis dan tim legal.')
-  . '<br><a href="' . esc_url('/id/resource/tilaka-legal-validity') . '"><strong>' . esc_html('Unduh checklist-nya →') . '</strong></a></div>';
+  . '<strong>' . esc_html('Panduan gratis: kekuatan pembuktian TTE dan jejak audit') . '</strong><br>'
+  . esc_html('Tabel perbandingan TTE tersertifikasi dan tidak tersertifikasi dari sisi pembuktian, peran PSrE dalam rantai sertifikat, serta non-repudiation, integritas dokumen, dan jejak audit. PDF 7 halaman dari Tilaka.')
+  . '<br><a href="' . esc_url('/id/resource/tilaka-legal-validity') . '"><strong>' . esc_html('Unduh panduannya →') . '</strong></a></div>';
 $oldH2 = '<h2>Dokumen mana yang perlu TTE tersertifikasi?</h2>';
 $newH2 = '<h2>Menghitung kesiapan sebelum go-live</h2>';
 // Same pattern is copied in 7 PHP scripts + pilot-cek.py: after changing it, run python3 cek-pola-box.py (fails on drift).
@@ -76,6 +79,6 @@ $words = str_word_count(wp_strip_all_tags(substr($out, 0, $pos))); $total = str_
 if (!$dry) {
   $r = wp_update_post(['ID' => $id, 'post_content' => wp_slash($out)], true);
   if (is_wp_error($r) || !$r) WP_CLI::error("$id: " . (is_wp_error($r) ? $r->get_error_message() : 'update returned 0') . ' — nothing written');
-  if (get_post_field('post_content', $id, 'raw') !== $out) WP_CLI::error("$id: saved content differs from what was written (a filter changed it) — run rollback and check");
+  if (get_post_field('post_content', $id, 'raw') !== $out) WP_CLI::error("$id: saved content differs from what was written (a filter changed it) — rollback cannot match it: restore post 5663 from its WP revision or the DB backup");
 }
 WP_CLI::success(($dry ? '[dry] ' : '') . "$id " . ($rollback ? 'old box restored before the 2nd H2' : 'box moved before H2 "Menghitung kesiapan sebelum go-live"') . " (box at word $words of $total; headings $ha, links $la; md5 " . md5($out) . ')');
