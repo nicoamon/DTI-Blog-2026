@@ -8,10 +8,11 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  disalahpahami"), and changes its copy from "legal validity" (which the article itself already covers) to what the PDF
  *  adds beyond the article: the evidentiary-strength comparison table, the PSrE certificate chain, non-repudiation and
  *  audit trail (sections 02-04 of /home/nico/dti-website/public/resources/panduan-keabsahan-hukum-tte-psre-tilaka.pdf,
- *  7 pages, as served on prod 19 Des). The PDF has NO checklist, although the resource page's highlights still list one
- *  (reported to amon-dti-marketing). Same resource: /id/resource/tilaka-legal-validity; no hospital-records checklist
+ *  7 pages, as served on prod 19 Des). The PDF has NO checklist; the resource page's highlights that still listed one
+ *  were fixed by amon-dti-marketing (amon-dti-website f8df72d). Same resource: /id/resource/tilaka-legal-validity; no hospital-records checklist
  *  resource exists yet (need noted for amon-dti-marketing).
- *  The box carries data-cta / data-post / data-resource so a GA4 click event can be added later (separate ACC; not here).
+ *  The box carries data-cta / data-post / data-resource, which the GA4 event cta_leadmagnet_click in dti-theme/header.php
+ *  reads (roadmap BLB5, LIVE 19 Des). This script does not touch the theme.
  *  Exact-bytes swap: forward needs the old box + "\n\n" right before the old H2 exactly once; rollback needs the new box
  *  + "\n\n" right before the new H2 exactly once and puts the old bytes back, so the content returns byte-identical.
  *  Title, slug, meta, H1 and the headings are not touched. Back up the DB before a `prod` run (not done here).
