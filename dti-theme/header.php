@@ -56,19 +56,22 @@
   // No transport option: GA4's gtag already sends queued hits with sendBeacon/keepalive when the page unloads (a
   // transport_type field would only arrive as an extra ep.transport_type parameter). One listener per event type on
   // document, so boxes added later are covered and each click sends exactly one event.
-  var ctaLeadmagnetClick = function (e) {
-    // A left click arrives as click (button 0), a middle click as auxclick (button 1). Older Firefox also fires click
-    // for the middle button, so click is limited to button 0 and one middle click never counts twice.
-    if (e.type === 'click' && e.button !== 0) return;
-    if (e.type === 'auxclick' && e.button !== 1) return;
-    var a = e.target && e.target.closest ? e.target.closest('[data-cta="leadmagnet"] a[href]') : null;
-    if (!a) return;
-    var box = a.closest('[data-cta="leadmagnet"]');
-    gtag('event', 'cta_leadmagnet_click', {
-      post: box.getAttribute('data-post') || '',
-      resource: box.getAttribute('data-resource') || ''
-    });
-  };
-  document.addEventListener('click', ctaLeadmagnetClick);
-  document.addEventListener('auxclick', ctaLeadmagnetClick);
+  // Wrapped in an IIFE so the handler does not become a global (window.ctaLeadmagnetClick).
+  (function () {
+    var ctaLeadmagnetClick = function (e) {
+      // A left click arrives as click (button 0), a middle click as auxclick (button 1). Older Firefox also fires click
+      // for the middle button, so click is limited to button 0 and one middle click never counts twice.
+      if (e.type === 'click' && e.button !== 0) return;
+      if (e.type === 'auxclick' && e.button !== 1) return;
+      var a = e.target && e.target.closest ? e.target.closest('[data-cta="leadmagnet"] a[href]') : null;
+      if (!a) return;
+      var box = a.closest('[data-cta="leadmagnet"]');
+      gtag('event', 'cta_leadmagnet_click', {
+        post: box.getAttribute('data-post') || '',
+        resource: box.getAttribute('data-resource') || ''
+      });
+    };
+    document.addEventListener('click', ctaLeadmagnetClick);
+    document.addEventListener('auxclick', ctaLeadmagnetClick);
+  })();
 </script>
