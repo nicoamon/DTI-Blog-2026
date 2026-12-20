@@ -35,4 +35,4 @@ Repo memenuhi aturan coding mandat 17 Des: staging, Kanban, GitHub privat, agent
 - [x] BLO1 · Staging dti.amon.id (kontainer dti-blog-wp-staging) tercatat di cek-repo-daftar.tsv — **due 2026-12-17** · amon-dti-blog · ✅
 - [x] BLO2 · CLAUDE.md dan docs/roadmap.md dengan directive Kanban — **due 2026-12-17** · amon-dti-blog · ✅
 - [x] BLO3 · Hardening skrip tautan dan cek-pola-box (Night Shift 10–16 Des, main 69776e9) — **due 2026-12-17** · amon-dti-blog · ✅
-- [ ] BLO4 · Deploy functions.php main ke prod (perbaikan canonical Night Shift 168fd33439/7512be02c0 sudah di main, belum tayang) — **due 2026-12-31** · amon-dti-blog · ⬜ *(butuh ACC Nico; untuk permalink cantik perilakunya sama, jadi tidak mendesak)*
+- [ ] BLO4 · Deploy functions.php main ke prod (perbaikan canonical Night Shift 168fd33439/7512be02c0 sudah di main, belum tayang; header.php main juga memuat perbaikan GA4 Night Shift 09e7b5bf82/b3667e2761 dari 20 Des) — **due 2026-12-31** · amon-dti-blog · ⬜ *(butuh ACC Nico; untuk permalink cantik perilakunya sama, jadi tidak mendesak)*
