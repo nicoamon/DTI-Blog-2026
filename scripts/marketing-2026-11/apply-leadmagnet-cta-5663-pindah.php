@@ -12,7 +12,8 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  were fixed in amon-dti-website f8df72d (reported via amon-dti-marketing). Same resource: /id/resource/tilaka-legal-validity; no hospital-records checklist
  *  resource exists yet (need noted for amon-dti-marketing).
  *  The box carries data-cta / data-post / data-resource, which the GA4 event cta_leadmagnet_click in dti-theme/header.php
- *  reads (roadmap BLB5, LIVE 19 Des). This script does not touch the theme.
+ *  reads (roadmap BLB5, LIVE 19 Des; the 20 Des fixes, left button only and IIFE, wait for the BLO4 deploy). This
+ *  script does not touch the theme.
  *  Exact-bytes swap: forward needs the old box + "\n\n" right before the old H2 exactly once; rollback needs the new box
  *  + "\n\n" right before the new H2 exactly once and puts the old bytes back, so the content returns byte-identical.
  *  Title, slug, meta, H1 and the headings are not touched. Back up the DB before a `prod` run (not done here).
