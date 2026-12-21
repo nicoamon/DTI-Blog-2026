@@ -9,8 +9,9 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  adds beyond the article: the evidentiary-strength comparison table, the PSrE certificate chain, non-repudiation and
  *  audit trail (sections 02-04 of /home/nico/dti-website/public/resources/panduan-keabsahan-hukum-tte-psre-tilaka.pdf,
  *  7 pages, as served on prod 19 Des). The PDF has NO checklist; the resource page's highlights that still listed one
- *  were fixed in amon-dti-website f8df72d (reported via amon-dti-marketing). Same resource: /id/resource/tilaka-legal-validity; no hospital-records checklist
- *  resource exists yet (need noted for amon-dti-marketing).
+ *  were fixed in amon-dti-website f8df72d (reported via amon-dti-marketing). Same resource:
+ *  /id/resource/tilaka-legal-validity; no hospital-records checklist resource exists yet (need noted for
+ *  amon-dti-marketing).
  *  The box carries data-cta / data-post / data-resource, which the GA4 event cta_leadmagnet_click in dti-theme/header.php
  *  reads (roadmap BLB5, LIVE 19 Des). This script does not touch the theme.
  *  Exact-bytes swap: forward needs the old box + "\n\n" right before the old H2 exactly once; rollback needs the new box
