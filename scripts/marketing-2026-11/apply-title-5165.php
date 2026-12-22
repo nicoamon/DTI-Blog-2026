@@ -17,6 +17,13 @@ if (!$p || $p->post_name !== 'kewajiban-pemusnahan-data-pribadi-uu-pdp') WP_CLI:
 $t = 'Kewajiban Pemusnahan Data Pribadi UU PDP: Kapan dan Caranya'; // option A, 59 chars, no %sep% suffix
 $d = 'UU PDP mewajibkan data pribadi dimusnahkan saat tak lagi diperlukan. Kapan berlaku, beda hapus dan musnahkan, serta bukti yang diminta auditor.';
 $ot = get_post_meta($id, 'rank_math_title', true); $od = get_post_meta($id, 'rank_math_description', true);
+// update_post_meta does not fire save_post, so WP-Optimize keeps serving the cached page with the old <title>/meta:
+// drop this post's cached page (forward and rollback). Afterwards check <title> on the live URL.
+$purge = function () use ($id, $dry) {
+  if ($dry) return;
+  if (class_exists('WPO_Page_Cache') && method_exists('WPO_Page_Cache', 'delete_single_post_cache')) { WPO_Page_Cache::delete_single_post_cache($id); WP_CLI::log("$id: WP-Optimize page cache for this post purged"); }
+  else WP_CLI::warning("$id: WP-Optimize page cache API not found — purge the cache by hand and check <title>");
+};
 if ($rollback) {
   // At least one backup must exist; the loop below restores each key only from its own backup.
   if (!metadata_exists('post', $id, '_dti_prev_rank_math_title') && !metadata_exists('post', $id, '_dti_prev_rank_math_description')) WP_CLI::error('no backup — nothing to roll back');
@@ -37,6 +44,7 @@ if ($rollback) {
     delete_post_meta($id, "_dti_prev_$k"); // backup consumed — a later run takes a fresh one
   }
   if ($skipped) { WP_CLI::warning(($dry ? '[dry] ' : '') . "$id: PARTIAL rollback, not restored: " . implode(', ', $skipped)); return; }
+  $purge();
   WP_CLI::success(($dry ? '[dry] ' : '') . "$id rolled back"); return;
 }
 if ($ot === $t && $od === $d) { WP_CLI::log("$id title/meta already set"); return; }
@@ -47,4 +55,5 @@ if (!$dry) {
   if (!metadata_exists('post', $id, '_dti_prev_rank_math_description')) update_post_meta($id, '_dti_prev_rank_math_description', wp_slash($od));
   update_post_meta($id, 'rank_math_title', wp_slash($t)); update_post_meta($id, 'rank_math_description', wp_slash($d)); // slashed like the backup, so a '\\' in a copied text survives
 }
+$purge();
 WP_CLI::success(($dry ? '[dry] ' : '') . "$id title '$ot' -> '$t' | meta " . mb_strlen($d) . ' chars');
