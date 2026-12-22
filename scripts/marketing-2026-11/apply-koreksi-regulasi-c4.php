@@ -17,7 +17,8 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *      FAQ, "(Pasal 46)" -> "(Pasal 42)" in the sanction row
  *    ownership, 5487 (2x): "Pasal 26" -> "Pasal 25 ayat (1)" for the document, "Pasal 26 ayat (1)" kept for the contents
  *    sanction wording: "rekomendasi penurunan atau pencabutan" -> "rekomendasi pencabutan atau pencabutan": 5487 (3x, and
- *      the FAQ's "dan, untuk pelanggaran yang berlanjut," -> "dan/atau"), 5793 (1x)
+ *      the FAQ's "dan, untuk pelanggaran yang berlanjut," -> "dan/atau"), 5793 (1x); 5521 (1x): "berjenjang, dari … sampai" -> "berupa … dan/atau" (Pasal 42 (3) sets no ladder)
+ *    date, 5221 (1x): Permenkes 24/2022 "diundangkan" September 2022 -> 31 Agustus 2022 (closing page of the PDF)
  *    rewritten sentences (humanizer-amon@1.0.0): the exception for "ringkasan pulang dan persetujuan tindakan" (2008 rule)
  *      becomes the Pasal 39 (2) exception: 5221 (2x), 5521 (2x), 5235 (1x, "pengecualian pada dokumen tertentu")
  *    hospital / non-hospital split removed: 5978 (2x), 5519 (1x, and "rekam medis" -> "rekam medis elektronik", the scope of Pasal 39), 5958 (1x)
@@ -59,12 +60,16 @@ $posts = [ // id => [slug, [[old, new], …]]
      '<p>Pasal 39 ayat (1) Permenkes 24/2022 menetapkan penyimpanan data RME'],
   ]],
   5221 => ['rme-permenkes-24-2022-persiapan-tenggat-rumah-sakit', [
+    ['<td>Permenkes 24/2022 diundangkan</td><td>September 2022</td>',
+     '<td>Permenkes 24/2022 diundangkan</td><td>31 Agustus 2022</td>'],
     ['Lewat dari batas itu, rekam medis boleh dimusnahkan, dengan pengecualian dokumen tertentu seperti ringkasan pulang dan persetujuan tindakan kedokteran.',
      'Lewat dari batas itu, rekam medis boleh dimusnahkan, sedangkan data yang masih akan dipergunakan atau dimanfaatkan dapat dikecualikan dari pemusnahan.'],
     ['Setelah periode itu, rekam medis dapat dimusnahkan, kecuali dokumen tertentu seperti ringkasan pulang dan persetujuan tindakan kedokteran yang tetap harus disimpan.',
      'Setelah periode itu, rekam medis dapat dimusnahkan. Data yang masih akan dipergunakan atau dimanfaatkan dapat dikecualikan dari pemusnahan.'],
   ]],
   5521 => ['rekam-medis-elektronik-klinik-permenkes-24-2022', [
+    ['dapat dikenai sanksi administratif berjenjang, dari teguran tertulis sampai rekomendasi pencabutan atau pencabutan status akreditasi.',
+     'dapat dikenai sanksi administratif berupa teguran tertulis dan/atau rekomendasi pencabutan atau pencabutan status akreditasi.'],
     ['Setelah masa itu lewat, data dapat dimusnahkan, kecuali ringkasan pulang dan persetujuan tindakan medis yang tetap dipertahankan.',
      'Setelah masa itu lewat, data dapat dimusnahkan, sedangkan data yang masih akan dipergunakan atau dimanfaatkan dapat dikecualikan dari pemusnahan.'],
     ['Setelah masa itu, data dapat dimusnahkan, kecuali ringkasan pulang dan persetujuan tindakan medis.',
