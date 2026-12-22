@@ -1,6 +1,6 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
-/** 23 Des 2026: removes three editor notes that went live inside published articles (request amon-dti-marketing).
+/** 23 Des 2026: removes editor notes that went live inside four published articles (request amon-dti-marketing).
  *  Only post_content changes, by exact string replacement. Title, slug, headings and SEO meta are never touched.
  *  SCOPE (every text and link change):
  *    5685: "Halaman [solusi Tilaka untuk tanda tangan digital] adalah rujukan editorial untuk produk; alamat akhirnya perlu
@@ -9,6 +9,10 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *      YubiKey" in the sentence before it moves from the MFA blog article to /id/produk/yubikey-security-key
  *    5509: "Verifikasi daftar PSrE tetap sebaiknya dilakukan di [direktori PSrE Komdigi] saat artikel dipublikasikan."
  *      -> "Periksa status PSrE terbaru di [direktori Komdigi] sebelum memilih penyedia." (same href)
+ *    5478 (2x, the FAQ block JSON and the FAQ HTML): "Tidak ada klaim dalam draft ini bahwa BSSN mewajibkan merek tertentu."
+ *      removed, nothing put in its place; the answer now starts at "BSSN perlu dibaca sebagai rujukan keamanan SPBE."
+ *  FAQ CHECK: Rank Math builds the FAQ JSON-LD from the block JSON, so before a write (and in a dry run) every
+ *  rank-math/faq-block in the new content must pass json_decode; if not, nothing is written for that post.
  *  RULES per change: the old text must be there exactly once. 0 times = already applied or edited since, skipped with a
  *  message; more than once = the whole post is left alone. The slug must match and the post must be published (on staging
  *  5685 and 5675 are drafts, so they are skipped there).
@@ -44,6 +48,12 @@ $posts = [ // id => [slug, [[old, new], …]]
     ['Verifikasi daftar PSrE tetap sebaiknya dilakukan di <a href="https://tte.komdigi.go.id/listpsrenew" target="_blank" rel="noopener noreferrer">direktori PSrE Komdigi</a> saat artikel dipublikasikan.',
      'Periksa status PSrE terbaru di <a href="https://tte.komdigi.go.id/listpsrenew" target="_blank" rel="noopener noreferrer">direktori Komdigi</a> sebelum memilih penyedia.'],
   ]],
+  5478 => ['mfa-hardware-pemerintah-yubikey-spbe-bssn', [
+    ['"content":"Tidak ada klaim dalam draft ini bahwa BSSN mewajibkan merek tertentu. BSSN perlu dibaca',
+     '"content":"BSSN perlu dibaca'],
+    ['<div class="rank-math-answer">Tidak ada klaim dalam draft ini bahwa BSSN mewajibkan merek tertentu. BSSN perlu dibaca',
+     '<div class="rank-math-answer">BSSN perlu dibaca'],
+  ]],
 ];
 
 // Applies every change whose old text is there exactly once. Returns [content, changes made, messages], or null content
@@ -61,6 +71,13 @@ $apply = static function (string $c, array $changes): array {
     $done[] = [$old, $new];
   }
   return [$c, $done, $msg];
+};
+// Number of rank-math/faq-block comments whose JSON decodes to a questions list, or null when one of them does not.
+$faqOk = static function (string $c): ?int {
+  $total = substr_count($c, '<!-- wp:rank-math/faq-block');
+  if (preg_match_all('~<!-- wp:rank-math/faq-block (\{.*?\}) /?-->~s', $c, $m) !== $total) return null;
+  foreach ($m[1] as $json) if (empty(json_decode($json, true)['questions'])) return null;
+  return $total;
 };
 $purge = static function (int $id): void {
   if (class_exists('WPO_Page_Cache') && method_exists('WPO_Page_Cache', 'delete_single_post_cache')) {
@@ -99,6 +116,9 @@ foreach ($posts as $id => [$slug, $changes]) {
   foreach ($msg as $m) strpos($m, 'already applied') !== false ? WP_CLI::log("$id: $m") : WP_CLI::warning("$id: $m");
   if ($out === null) { WP_CLI::warning("$id: ambiguous — nothing written for this post"); continue; }
   if (!$done) { WP_CLI::log("$id: nothing to change"); continue; }
+  $faq = $faqOk($out);
+  if ($faq === null) { WP_CLI::warning("$id: FAQ block JSON would not decode after the change — nothing written for this post"); continue; }
+  if ($faq) WP_CLI::log("$id: FAQ block JSON valid after the change ($faq block)");
   if (!$dry) {
     // An existing backup is the older original (a previous partial run): keep it.
     if (!metadata_exists('post', $id, $metaKey) && !add_post_meta($id, $metaKey, wp_slash($c), true)) WP_CLI::error("$id: backup meta could not be written — run stopped, this post not changed");
