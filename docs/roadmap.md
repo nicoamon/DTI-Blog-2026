@@ -29,6 +29,8 @@ Brief datang dari amon-dti-marketing; blog mengerjakan di staging lalu meminta A
 - [x] BLB4 · Pindah + ubah CTA lead magnet post 5663 (TTE RS), atribut data-cta — **due 2026-12-22** · amon-dti-blog · ✅ *(LIVE prod 19 Des 20:51 WIB, ACC Nico; event GA4 ACC terpisah; evaluasi ±16 Jan 2027)*
 - [x] BLB5 · Event GA4 cta_leadmagnet_click (post, resource) di tema blog — **due 2026-12-19** · amon-dti-blog · ✅ *(LIVE prod 19 Des 21:08 WIB, ACC Nico; custom dimension GA4 didaftarkan di sisi marketing)*
 
+- [x] BLB6 · Redirect 404 lama di blog: 7× 301 + 5 aturan 410 (Rank Math), usulan amon-dti-marketing 22 Des — **due 2026-12-22** · amon-dti-blog · ✅ *(LIVE prod 22 Des 18:02 WIB, ACC Nico "Go prod sekarang"; skrip apply-redirect-404-2026-12-22.php, rollback `rollback prod`; backup backups/prod-full-sebelum-redirect-404-20261222-1802.sql.gz; fido2-webauthn-u2f-enterprise masih slug draf 5011: hapus redirect-nya sebelum 5011 diterbitkan)*
+
 ## L0-OPS — Kepatuhan repo dan alat
 
 Repo memenuhi aturan coding mandat 17 Des: staging, Kanban, GitHub privat, agent.
