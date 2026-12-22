@@ -7,17 +7,22 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *      Pasal 39 (1): RME data kept "di Fasilitas Pelayanan Kesehatan … paling singkat 25 tahun sejak tanggal kunjungan
  *        terakhir Pasien" (no hospital / non-hospital split). Pasal 39 (2): after that, data "dapat dikecualikan untuk
  *        dimusnahkan apabila data tersebut masih akan dipergunakan atau dimanfaatkan" (no list of document types).
- *      Pasal 42: administrative sanctions. Pasal 38 = release of confidentiality, Pasal 46 = repeals Permenkes 269/2008.
+ *      Pasal 42 (3): sanctions are "teguran tertulis; dan/atau rekomendasi pencabutan atau pencabutan status akreditasi"
+ *        (no "penurunan", no "untuk pelanggaran yang berlanjut"). Pasal 25 (1): "Dokumen Rekam Medis milik Fasilitas
+ *        Pelayanan Kesehatan". Pasal 26 (1): "Isi Rekam Medis milik Pasien". Pasal 38 = release of confidentiality, Pasal 46 = repeals Permenkes 269/2008.
  *    PMK 78/2024 (jdih.kemenkeu.go.id): Pasal 81 b repeals PMK 134/PMK.03/2021, Pasal 82: in force 1 Nov 2024.
  *      No change here: no published post on prod cites PMK 134 (checked 23 Des 2026: post_content and post meta).
  *  SCOPE (every text change):
  *    article numbers: 5487 "(Pasal 38)" -> "(Pasal 39 ayat (1))" in the table, "Pasal 38" -> "Pasal 39 ayat (1)" in the
  *      FAQ, "(Pasal 46)" -> "(Pasal 42)" in the sanction row
+ *    ownership, 5487 (2x): "Pasal 26" -> "Pasal 25 ayat (1)" for the document, "Pasal 26 ayat (1)" kept for the contents
+ *    sanction wording: "rekomendasi penurunan atau pencabutan" -> "rekomendasi pencabutan atau pencabutan": 5487 (3x, and
+ *      the FAQ's "dan, untuk pelanggaran yang berlanjut," -> "dan/atau"), 5793 (1x)
  *    rewritten sentences (humanizer-amon@1.0.0): the exception for "ringkasan pulang dan persetujuan tindakan" (2008 rule)
  *      becomes the Pasal 39 (2) exception: 5221 (2x), 5521 (2x), 5235 (1x, "pengecualian pada dokumen tertentu")
  *    hospital / non-hospital split removed: 5978 (2x), 5519 (1x, and "rekam medis" -> "rekam medis elektronik", the scope of Pasal 39), 5958 (1x)
  *  RULES per change: the old text must be there exactly once. 0 times = already applied or edited since, skipped with a
- *  message; more than once = the whole post is left alone. The slug must match: on staging 5958 and 5978 are other articles.
+ *  message; more than once = the whole post is left alone. The slug must match: on staging 5958, 5978 and 5793 are not these articles.
  *  BACKUP: old post_content in meta _dti_prev_c4_content, taken before the first write. ROLLBACK restores it and removes the
  *  meta, but only if the post still holds exactly what this script wrote; if it was edited since, the post is refused (fix
  *  by hand or use the WP revision). wp_update_post bumps post_modified; rollback does not restore the date.
@@ -40,8 +45,16 @@ $posts = [ // id => [slug, [[old, new], …]]
   5487 => ['kewajiban-rekam-medis-elektronik-permenkes-24-2022', [
     ['Paling singkat 25 tahun sejak kunjungan terakhir (Pasal 38)',
      'Paling singkat 25 tahun sejak kunjungan terakhir (Pasal 39 ayat (1))'],
-    ['pencabutan status akreditasi (Pasal 46)',
-     'pencabutan status akreditasi (Pasal 42)'],
+    ['Teguran tertulis hingga rekomendasi penurunan atau pencabutan status akreditasi (Pasal 46)',
+     'Teguran tertulis hingga rekomendasi pencabutan atau pencabutan status akreditasi (Pasal 42)'],
+    ['dari teguran tertulis sampai rekomendasi penurunan atau pencabutan status akreditasi.',
+     'dari teguran tertulis sampai rekomendasi pencabutan atau pencabutan status akreditasi.'],
+    ['berupa teguran tertulis dan, untuk pelanggaran yang berlanjut, rekomendasi penurunan atau pencabutan status akreditasi.',
+     'berupa teguran tertulis dan/atau rekomendasi pencabutan atau pencabutan status akreditasi.'],
+    ['<p>Pasal 26 Permenkes 24/2022 menegaskan pemisahan',
+     '<p>Pasal 25 ayat (1) dan Pasal 26 ayat (1) Permenkes 24/2022 menegaskan pemisahan'],
+    ['Menurut Pasal 26 Permenkes 24/2022, dokumen rekam medis milik fasilitas pelayanan kesehatan, sedangkan isi rekam medis milik pasien.',
+     'Menurut Pasal 25 ayat (1) Permenkes 24/2022, dokumen rekam medis milik fasilitas pelayanan kesehatan, sedangkan menurut Pasal 26 ayat (1) isi rekam medis milik pasien.'],
     ['<p>Pasal 38 Permenkes 24/2022 menetapkan penyimpanan data RME',
      '<p>Pasal 39 ayat (1) Permenkes 24/2022 menetapkan penyimpanan data RME'],
   ]],
@@ -74,6 +87,10 @@ $posts = [ // id => [slug, [[old, new], …]]
   5958 => ['biaya-simrs-lisensi-langganan-sewa-hitung-tco', [
     ['paling singkat 25 tahun sejak kunjungan terakhir pasien untuk rumah sakit. Artinya,',
      'paling singkat 25 tahun sejak kunjungan terakhir pasien. Artinya,'],
+  ]],
+  5793 => ['rme-klinik-permenkes-24-2022-cara-memenuhi', [
+    ['berupa teguran tertulis hingga rekomendasi penurunan atau pencabutan status akreditasi.',
+     'berupa teguran tertulis hingga rekomendasi pencabutan atau pencabutan status akreditasi.'],
   ]],
 ];
 
