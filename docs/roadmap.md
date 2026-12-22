@@ -17,6 +17,7 @@ Perubahan konten blog yang sudah tayang dinilai 28 hari sesudah prod. Blog siaga
 - [ ] BLE6 · Evaluasi tautan internal DHealth SIMRS (5 artikel) — **due 31 Des** · amon-dti-marketing · ⬜
 - [ ] BLE7 · Evaluasi CTA lead magnet post 5233 (migrasi SIMRS) — **due 2027-01-01** · amon-dti-marketing · ⬜
 - [ ] BLE8 · Evaluasi tautan internal kueri posisi 11–20 (8 artikel) — **due 2027-01-10** · amon-dti-marketing · ⬜
+- [ ] BLE9 · Evaluasi title/meta post 5165 (UU PDP), opsi A — **due 2027-01-18** · amon-dti-marketing · ⬜ *(LIVE prod 21 Des 08:25 WIB, jendela CTR 28 hari; rollback: /home/nico/dti-blog/scripts/marketing-2026-11/apply-title-5165.php rollback)*
 
 ## L0-BRIEF — Perubahan konten yang menunggu brief
 
