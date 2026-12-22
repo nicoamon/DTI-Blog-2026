@@ -35,9 +35,12 @@ Brief datang dari amon-dti-marketing; blog mengerjakan di staging lalu meminta A
 
 Kerja malam 23 Des (keputusan 309): draf artikel Februari dan pembaruan artikel lama disiapkan sampai tinggal ACC. Terbit hanya lewat ACC Nico.
 
-- [ ] BLC1 · Draf artikel Februari F1 (GeoAI plasma), F2 (TTE dokumen kesehatan), F3 (ITAD ganti perangkat) + review fakta terpisah — **due 2027-01-15** · amon-dti-blog · 🟡 *(draf di vault Sprint-2026-12-18/draf-artikel/; F4 audit SATUSEHAT diganti pembaruan artikel lama karena bersaing dengan post yang tayang)*
-- [ ] BLC2 · Koreksi rujukan regulasi di artikel tayang, C4 butir 1 (Permenkes 24/2022 Ps. 39/42) dan 2 (PMK 78/2024) — **due 2027-01-08** · amon-dti-blog · 🟡 *(skrip apply-koreksi-regulasi-c4.php, uji staging dulu; prod butuh ACC Nico)*
+- [ ] BLC1 · Draf artikel Februari F1 (GeoAI plasma), F2 (TTE dokumen kesehatan), F3 (ITAD ganti perangkat) + review fakta terpisah — **due 2027-01-15** · amon-dti-blog · 🟡 *(draf + review fakta selesai 23 Des, menunggu jawaban tim produk; F4 audit SATUSEHAT diganti pembaruan artikel lama karena bersaing dengan post yang tayang)*
+- [ ] BLC2 · Koreksi rujukan regulasi di artikel tayang, C4 butir 1 (Permenkes 24/2022 Ps. 39/42) dan 2 (PMK 78/2024) — **due 2027-01-08** · amon-dti-blog · 🟡 *(skrip apply-koreksi-regulasi-c4.php, 8 post; staging + review lolos 23 Des; butir 2 PMK 134 tidak ada di post tayang; prod butuh ACC Nico)*
 - [ ] BLC3 · Daftar artikel lama (trafik turun / regulasi berubah) + draf pembaruan, termasuk audit kesiapan SATUSEHAT — **due 2027-01-15** · amon-dti-blog · 🟡
+- [ ] BLC4 · Hapus catatan editor yang ikut tayang (6 post, 11 kalimat) — **due 2026-12-31** · amon-dti-blog · 🟡 *(skrip apply-hapus-catatan-editor.php, cabang fix/catatan-editor-2026-12-23; staging + review lolos; prod butuh ACC Nico)*
+- [ ] BLC5 · Pembaruan SIMRS/SATUSEHAT, Permenkes 82/2013 dicabut Permenkes 6/2026 (7 post) — **due 2027-01-02** · amon-dti-blog · 🟡 *(skrip apply-pembaruan-simrs-satusehat.php; g1 siap ACC, g1b 5605 tunggu DHealth, g2 mulai 1 Jan)*
+- [ ] BLC6 · Audit kutipan AI bagian (d): 7B, 6, 9, 11 (4 post) — **due 2027-01-25** · amon-dti-blog · 🟡 *(skrip apply-kutipan-ai-blog.php; 9E tunggu PDF POJK 21/2023; 11B tunggu posisi Datasan)*
 
 ## L0-OPS — Kepatuhan repo dan alat
 
