@@ -1,6 +1,6 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
-/** 23 Des 2026: removes editor notes that went live inside four published articles (request amon-dti-marketing).
+/** 23 Des 2026: removes or rewrites editor notes that went live inside six published articles (request amon-dti-marketing).
  *  Only post_content changes, by exact string replacement. Title, slug, headings and SEO meta are never touched.
  *  SCOPE (every text and link change):
  *    5685: "Halaman [solusi Tilaka untuk tanda tangan digital] adalah rujukan editorial untuk produk; alamat akhirnya perlu
@@ -9,8 +9,18 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *      YubiKey" in the sentence before it moves from the MFA blog article to /id/produk/yubikey-security-key
  *    5509: "Verifikasi daftar PSrE tetap sebaiknya dilakukan di [direktori PSrE Komdigi] saat artikel dipublikasikan."
  *      -> "Periksa status PSrE terbaru di [direktori Komdigi] sebelum memilih penyedia." (same href)
+ *    5675: "Brief W30 tidak menyediakan harga terverifikasi; karena itu artikel ini tidak menyebut tarif per unit." ->
+ *      "Artikel ini tidak menyebut tarif per unit karena harga perlu mengikuti penawaran aktual."
+ *    5675 footer: "Target publikasi: 2026-11-16" -> "Dipublikasikan: 2026-12-04" (post_date on prod; same label and date format as
+ *      the other articles)
  *    5478 (2x, the FAQ block JSON and the FAQ HTML): "Tidak ada klaim dalam draft ini bahwa BSSN mewajibkan merek tertentu."
- *      removed, nothing put in its place; the answer now starts at "BSSN perlu dibaca sebagai rujukan keamanan SPBE."
+ *      -> "Artikel ini tidak menyatakan bahwa BSSN mewajibkan YubiKey atau merek tertentu."
+ *    5478: "Bagian ini memberi contoh cara menerapkan desain tanpa memakai klaim klien yang belum boleh dipublikasikan."
+ *      -> "Contoh berikut adalah skenario ilustratif, bukan studi kasus klien."
+ *    5132: "Brief awal menyebut potensi penghematan dari kertas, storage, courier, dan logistik. Itu arah yang benar, tetapi
+ *      artikel publik sebaiknya tidak menulis angka penghematan tanpa data internal yang sudah disetujui." -> "Akad digital
+ *      berpotensi menghemat biaya kertas, storage, courier, dan logistik. Besarnya perlu dihitung dari data internal perusahaan Anda."
+ *    5118 (2x, the FAQ block JSON and the FAQ HTML): "dibanding rujukan lama di brief." -> "dibanding rujukan lama."
  *  FAQ CHECK: Rank Math builds the FAQ JSON-LD from the block JSON, so before a write (and in a dry run) every
  *  rank-math/faq-block in the new content must pass json_decode; if not, nothing is written for that post.
  *  RULES per change: the old text must be there exactly once. 0 times = already applied or edited since, skipped with a
@@ -43,6 +53,10 @@ $posts = [ // id => [slug, [[old, new], …]]
   5675 => ['roi-yubikey-kerugian-phishing', [
     ['<a href="https://dtisolution.id/blog/mfa-tahan-phishing-panduan-lengkap-enterprise-perbankan/">solusi hardware MFA YubiKey</a>. Tujuan tautan pilar ini perlu diperiksa kembali sebelum publikasi.',
      '<a href="https://dtisolution.id/id/produk/yubikey-security-key">solusi hardware MFA YubiKey</a>.'],
+    ['Brief W30 tidak menyediakan harga terverifikasi; karena itu artikel ini tidak menyebut tarif per unit.',
+     'Artikel ini tidak menyebut tarif per unit karena harga perlu mengikuti penawaran aktual.'],
+    ['<strong>Target publikasi</strong>: 2026-11-16<br />',
+     '<strong>Dipublikasikan</strong>: 2026-12-04<br />'],
   ]],
   5509 => ['tilaka-bumn-dokumen-internal-massal', [
     ['Verifikasi daftar PSrE tetap sebaiknya dilakukan di <a href="https://tte.komdigi.go.id/listpsrenew" target="_blank" rel="noopener noreferrer">direktori PSrE Komdigi</a> saat artikel dipublikasikan.',
@@ -50,9 +64,21 @@ $posts = [ // id => [slug, [[old, new], …]]
   ]],
   5478 => ['mfa-hardware-pemerintah-yubikey-spbe-bssn', [
     ['"content":"Tidak ada klaim dalam draft ini bahwa BSSN mewajibkan merek tertentu. BSSN perlu dibaca',
-     '"content":"BSSN perlu dibaca'],
+     '"content":"Artikel ini tidak menyatakan bahwa BSSN mewajibkan YubiKey atau merek tertentu. BSSN perlu dibaca'],
     ['<div class="rank-math-answer">Tidak ada klaim dalam draft ini bahwa BSSN mewajibkan merek tertentu. BSSN perlu dibaca',
-     '<div class="rank-math-answer">BSSN perlu dibaca'],
+     '<div class="rank-math-answer">Artikel ini tidak menyatakan bahwa BSSN mewajibkan YubiKey atau merek tertentu. BSSN perlu dibaca'],
+    ['Bagian ini memberi contoh cara menerapkan desain tanpa memakai klaim klien yang belum boleh dipublikasikan.',
+     'Contoh berikut adalah skenario ilustratif, bukan studi kasus klien.'],
+  ]],
+  5132 => ['akad-kredit-paperless-multifinance', [
+    ['Brief awal menyebut potensi penghematan dari kertas, storage, courier, dan logistik. Itu arah yang benar, tetapi artikel publik sebaiknya tidak menulis angka penghematan tanpa data internal yang sudah disetujui.',
+     'Akad digital berpotensi menghemat biaya kertas, storage, courier, dan logistik. Besarnya perlu dihitung dari data internal perusahaan Anda.'],
+  ]],
+  5118 => ['e-kyc-nasabah-tanda-tangan-digital', [
+    ['"content":"Untuk layanan digital bank pada konteks terbaru, POJK 21 Tahun 2023 menjadi rujukan yang lebih relevan dibanding rujukan lama di brief.',
+     '"content":"Untuk layanan digital bank pada konteks terbaru, POJK 21 Tahun 2023 menjadi rujukan yang lebih relevan dibanding rujukan lama.'],
+    ['<div class="rank-math-answer">Untuk layanan digital bank pada konteks terbaru, POJK 21 Tahun 2023 menjadi rujukan yang lebih relevan dibanding rujukan lama di brief.',
+     '<div class="rank-math-answer">Untuk layanan digital bank pada konteks terbaru, POJK 21 Tahun 2023 menjadi rujukan yang lebih relevan dibanding rujukan lama.'],
   ]],
 ];
 
