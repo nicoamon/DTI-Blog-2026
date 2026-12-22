@@ -2,7 +2,7 @@
 
 <!-- kanban workspace=AMON board=DTI-Website keyPrefix=DTIB source=dti-blog/docs/roadmap.md -->
 
-Hari ini: 22 Des 2026. ID kartu berawalan BL karena papan DTI-Website dipakai bersama situs (pilihan Nico 17 Des). Pemilik repo: amon-dti-blog. Pemilik ukur/evaluasi: amon-dti-marketing.
+Hari ini: 23 Des 2026. ID kartu berawalan BL karena papan DTI-Website dipakai bersama situs (pilihan Nico 17 Des). Pemilik repo: amon-dti-blog. Pemilik ukur/evaluasi: amon-dti-marketing.
 Rincian tiap butir (jam tayang, baseline, rollback): `/home/nico/AMON-Vault/2-AMON-Group/DTI/_reminders.md`.
 
 ## L0-EVAL — Evaluasi perubahan yang sudah LIVE
@@ -30,6 +30,14 @@ Brief datang dari amon-dti-marketing; blog mengerjakan di staging lalu meminta A
 - [x] BLB5 · Event GA4 cta_leadmagnet_click (post, resource) di tema blog — **due 2026-12-19** · amon-dti-blog · ✅ *(LIVE prod 19 Des 21:08 WIB, ACC Nico; custom dimension GA4 didaftarkan di sisi marketing)*
 
 - [x] BLB6 · Redirect 404 lama di blog: 7× 301 + 5 aturan 410 (Rank Math), usulan amon-dti-marketing 22 Des — **due 2026-12-22** · amon-dti-blog · ✅ *(LIVE prod 22 Des 18:02 WIB, ACC Nico "Go prod sekarang"; skrip apply-redirect-404-2026-12-22.php, rollback `rollback prod`; backup backups/prod-full-sebelum-redirect-404-20261222-1802.sql.gz; fido2-webauthn-u2f-enterprise masih slug draf 5011: hapus redirect-nya sebelum 5011 diterbitkan)*
+
+## L0-KONTEN — Stok draf dan pembaruan artikel
+
+Kerja malam 23 Des (keputusan 309): draf artikel Februari dan pembaruan artikel lama disiapkan sampai tinggal ACC. Terbit hanya lewat ACC Nico.
+
+- [ ] BLC1 · Draf artikel Februari F1 (GeoAI plasma), F2 (TTE dokumen kesehatan), F3 (ITAD ganti perangkat) + review fakta terpisah — **due 2027-01-15** · amon-dti-blog · 🟡 *(draf di vault Sprint-2026-12-18/draf-artikel/; F4 audit SATUSEHAT diganti pembaruan artikel lama karena bersaing dengan post yang tayang)*
+- [ ] BLC2 · Koreksi rujukan regulasi di artikel tayang, C4 butir 1 (Permenkes 24/2022 Ps. 39/42) dan 2 (PMK 78/2024) — **due 2027-01-08** · amon-dti-blog · 🟡 *(skrip apply-koreksi-regulasi-c4.php, uji staging dulu; prod butuh ACC Nico)*
+- [ ] BLC3 · Daftar artikel lama (trafik turun / regulasi berubah) + draf pembaruan, termasuk audit kesiapan SATUSEHAT — **due 2027-01-15** · amon-dti-blog · 🟡
 
 ## L0-OPS — Kepatuhan repo dan alat
 
