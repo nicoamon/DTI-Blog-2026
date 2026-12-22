@@ -40,6 +40,8 @@ if ($rollback) {
   WP_CLI::success(($dry ? '[dry] ' : '') . "$id rolled back"); return;
 }
 if ($ot === $t && $od === $d) { WP_CLI::log("$id title/meta already set"); return; }
+// Audit trail: a write outside staging says so, with the host and both values before and after.
+if ($host !== 'dti.amon.id') WP_CLI::warning(($dry ? '[dry] ' : '') . "PROD run on host '$host' (needs Nico's ACC): title '$ot' -> '$t' | meta '$od' -> '$d'");
 if (!$dry) {
   if (!metadata_exists('post', $id, '_dti_prev_rank_math_title')) update_post_meta($id, '_dti_prev_rank_math_title', wp_slash($ot));
   if (!metadata_exists('post', $id, '_dti_prev_rank_math_description')) update_post_meta($id, '_dti_prev_rank_math_description', wp_slash($od));
