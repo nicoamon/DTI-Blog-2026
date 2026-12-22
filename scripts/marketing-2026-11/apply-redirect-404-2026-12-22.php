@@ -41,7 +41,7 @@ $rules = [
   '5-tips-puasa-untuk-penderita-asam-lambung' => ['exact', 410, ''],
   '8-manfaat-layanan-pelanggan-menggunakan-chatbot-ai-bagi-bisnis-mu' => ['exact', 410, ''],
   // Rank Math stripslashes() regex patterns before matching, so no backslash escapes (\d would become d).
-  '^home-example-(2-2|4)/page/[0-9]+' => ['regex', 410, ''],
+  '^home-example-(2-2|4)/page/[0-9]+$' => ['regex', 410, ''],
 ];
 
 // Targets must be published posts on prod. Staging is an older clone, so a missing target there is a warning only.
@@ -57,8 +57,12 @@ foreach ($rules as $src => [$cmp, $code, $slug]) {
 // A source that is itself a published post/page would be hidden by the redirect.
 foreach ($rules as $src => [$cmp]) {
   if ($cmp !== 'exact') continue;
-  $s = get_page_by_path($src, OBJECT, ['post', 'page']);
-  if ($s && $s->post_status === 'publish') WP_CLI::error("source '$src' is a published {$s->post_type} ({$s->ID}) — nothing changed.");
+  // Rank Math matches on every request, not only on 404: a redirect would hide this post once it is published.
+  global $wpdb;
+  foreach ($wpdb->get_results($wpdb->prepare("SELECT ID, post_type, post_status FROM {$wpdb->posts} WHERE post_name = %s AND post_type IN ('post','page') AND post_status <> 'trash'", $src)) as $s) {
+    if ($s->post_status === 'publish') WP_CLI::error("source '$src' is a published {$s->post_type} ({$s->ID}) — nothing changed.");
+    WP_CLI::warning("source '$src' is still the slug of {$s->post_type} {$s->ID} ({$s->post_status}): remove this redirect before publishing it.");
+  }
 }
 
 // Active redirects whose source has exactly this pattern + comparison (LIKE search, then exact compare).
