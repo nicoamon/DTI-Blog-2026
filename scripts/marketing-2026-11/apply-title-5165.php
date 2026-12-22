@@ -21,7 +21,10 @@ $ot = get_post_meta($id, 'rank_math_title', true); $od = get_post_meta($id, 'ran
 // drop this post's cached page (forward and rollback). Afterwards check <title> on the live URL.
 $purge = function () use ($id, $dry) {
   if ($dry) return;
-  if (class_exists('WPO_Page_Cache') && method_exists('WPO_Page_Cache', 'delete_single_post_cache')) { WPO_Page_Cache::delete_single_post_cache($id); WP_CLI::log("$id: WP-Optimize page cache for this post purged"); }
+  if (class_exists('WPO_Page_Cache') && method_exists('WPO_Page_Cache', 'delete_single_post_cache')) {
+    if (WPO_Page_Cache::delete_single_post_cache($id)) WP_CLI::log("$id: WP-Optimize page cache for this post purged");
+    else WP_CLI::warning("$id: WP-Optimize page cache purge returned false — purge the cache by hand and check <title>");
+  }
   else WP_CLI::warning("$id: WP-Optimize page cache API not found — purge the cache by hand and check <title>");
 };
 if ($rollback) {
@@ -43,7 +46,7 @@ if ($rollback) {
     if ($prev === '') delete_post_meta($id, $k); else update_post_meta($id, $k, wp_slash($prev));
     delete_post_meta($id, "_dti_prev_$k"); // backup consumed — a later run takes a fresh one
   }
-  if ($skipped) { WP_CLI::warning(($dry ? '[dry] ' : '') . "$id: PARTIAL rollback, not restored: " . implode(', ', $skipped)); return; }
+  if ($skipped) { if (count($skipped) < 2) $purge(); WP_CLI::warning(($dry ? '[dry] ' : '') . "$id: PARTIAL rollback, not restored: " . implode(', ', $skipped)); return; }
   $purge();
   WP_CLI::success(($dry ? '[dry] ' : '') . "$id rolled back"); return;
 }
