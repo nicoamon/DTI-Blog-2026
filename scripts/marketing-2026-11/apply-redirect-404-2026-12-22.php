@@ -8,6 +8,9 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  exactly those IDs and nothing else. A redirect that already exists for the same source is never touched.
  *  ⚠️ fido2-webauthn-u2f-enterprise is still the slug of draft 5011: remove its redirect before republishing 5011. */
 $a = $args ?? [];
+// A typo such as `rolback prod` or `dry-run prod` must not fall through to the forward (writing) path.
+$unknown = array_diff($a, ['dry', 'rollback', 'prod']);
+if ($unknown) WP_CLI::error('Unknown argument(s): ' . implode(', ', $unknown) . ' — nothing changed. Allowed: dry, rollback, prod.');
 $dry = in_array('dry', $a, true); $rollback = in_array('rollback', $a, true); $prod = in_array('prod', $a, true);
 $log = fn($m) => WP_CLI::log(($dry ? '[dry] ' : '') . $m);
 $host = (string) wp_parse_url(home_url(), PHP_URL_HOST);
