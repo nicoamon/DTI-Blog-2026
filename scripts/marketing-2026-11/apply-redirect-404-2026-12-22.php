@@ -3,29 +3,20 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
 /** Rank Math redirects for old /blog/ slugs that bots still request (proposal amon-dti-marketing 22 Dec 2026,
  *  /home/nico/AMON-Vault/2-AMON-Group/DTI/Sprint-2026-12-18/Usulan-Redirect-404-2026-12-22.md, Nico "Sekaligus sekarang").
  *  7× 301 to a live post, 4× 410 Content Deleted, 1 regex 410 for theme-demo pagination. Idempotent, reversible.
- *  Args: [dry] [rollback] [prod]. Without prod the script refuses to write outside staging (dti.amon.id).
+ *  Args: [dry] [rollback [force]] [prod]. Rollback skips a redirect someone edited after the script made it, unless force. Without prod the script refuses to write outside staging (dti.amon.id).
  *  Every redirect this script creates is recorded in option dti_redirect_404_20261222 (ID list); rollback deletes
  *  exactly those IDs and nothing else. A redirect that already exists for the same source is never touched.
  *  ⚠️ fido2-webauthn-u2f-enterprise is still the slug of draft 5011: remove its redirect before republishing 5011. */
 $a = $args ?? [];
-$dry = in_array('dry', $a, true); $rollback = in_array('rollback', $a, true); $prod = in_array('prod', $a, true);
+// A typo such as `rolback prod` or `dry-run prod` must not fall through to the forward (writing) path.
+$unknown = array_diff($a, ['dry', 'rollback', 'prod', 'force']);
+if ($unknown) WP_CLI::error('Unknown argument(s): ' . implode(', ', $unknown) . ' — nothing changed. Allowed: dry, rollback, prod, force.');
+$dry = in_array('dry', $a, true); $rollback = in_array('rollback', $a, true); $prod = in_array('prod', $a, true); $force = in_array('force', $a, true);
 $log = fn($m) => WP_CLI::log(($dry ? '[dry] ' : '') . $m);
 $host = (string) wp_parse_url(home_url(), PHP_URL_HOST);
 if (!$dry && $host !== 'dti.amon.id' && !$prod) WP_CLI::error("Host '$host' is not staging — add 'prod' (needs Nico's ACC).");
 if (!class_exists('\\RankMath\\Redirections\\Redirection') || !class_exists('\\RankMath\\Redirections\\DB')) WP_CLI::error('Rank Math Redirections module not available — nothing changed.');
 $opt = 'dti_redirect_404_20261222';
-
-if ($rollback) {
-  $ids = array_values(array_filter(array_map('intval', (array) get_option($opt, [])), fn($i) => $i > 0));
-  if (!$ids) { WP_CLI::success('Nothing to roll back (no recorded redirect IDs).'); return; }
-  $log('rollback: delete redirect IDs ' . implode(',', $ids));
-  if ($dry) return;
-  $n = \RankMath\Redirections\DB::delete($ids);
-  if ((int) $n !== count($ids)) WP_CLI::warning("deleted $n of " . count($ids) . ' — check Rank Math → Redirections.');
-  delete_option($opt);
-  WP_CLI::success("rollback done: $n redirect(s) deleted.");
-  return;
-}
 
 // source pattern (relative to /blog/, no slashes) => [comparison, code, target slug or '']
 $rules = [
@@ -43,6 +34,47 @@ $rules = [
   // Rank Math stripslashes() regex patterns before matching, so no backslash escapes (\d would become d).
   '^home-example-(2-2|4)/page/[0-9]+$' => ['regex', 410, ''],
 ];
+
+if ($rollback) {
+  $ids = array_values(array_filter(array_map('intval', (array) get_option($opt, [])), fn($i) => $i > 0));
+  if (!$ids) { WP_CLI::success('Nothing to roll back (no recorded redirect IDs).'); return; }
+  // A redirect someone edited in Rank Math (other source, code or target) is theirs now: skip it unless `force`.
+  $edited = function ($r) use ($rules) {
+    $src = array_values((array) maybe_unserialize($r['sources'] ?? []));
+    if (count($src) !== 1) return count($src) . ' sources';
+    $pat = (string) ($src[0]['pattern'] ?? ''); $rule = null;
+    foreach ($rules as $p => $v) if (strcasecmp($p, $pat) === 0) $rule = $v;
+    if (!$rule) return "source '$pat' is not one of this script's rules";
+    [$cmp, $code, $slug] = $rule;
+    if (($src[0]['comparison'] ?? '') !== $cmp) return "comparison '" . ($src[0]['comparison'] ?? '') . "' instead of '$cmp'";
+    if ((int) $r['header_code'] !== $code) return "code {$r['header_code']} instead of $code";
+    $to = $code === 301 ? home_url('/' . $slug . '/') : '';
+    if (untrailingslashit((string) $r['url_to']) !== untrailingslashit($to)) return "target '{$r['url_to']}'";
+    return '';
+  };
+  $exists = fn($id) => (bool) \RankMath\Redirections\DB::get_redirection_by_id($id);
+  $del = [];
+  foreach ($ids as $id) {
+    $r = \RankMath\Redirections\DB::get_redirection_by_id($id);
+    if (!$r) { $log("#$id is already gone (deleted by hand?) — counted as rolled back"); continue; }
+    if (!$force && ($why = $edited($r))) { WP_CLI::warning("#$id was changed after this script made it ($why) — not deleted; add 'force' to delete it anyway."); continue; }
+    $del[] = $id;
+  }
+  $log('rollback: delete redirect IDs ' . ($del ? implode(',', $del) : '(none)'));
+  if ($dry) return;
+  if ($del) \RankMath\Redirections\DB::delete($del);
+  // Check what is really gone. The option is the only record of what this script made: keep the IDs that are
+  // still there, so the rollback can be re-run, and drop the option only when every recorded ID is gone.
+  $left = array_values(array_filter($ids, $exists));
+  if ($left) {
+    update_option($opt, $left, false);
+    WP_CLI::error('rollback incomplete: still present #' . implode(', #', $left) . " — kept in option $opt; fix the cause (or add 'force' for edited ones) and re-run rollback.");
+  }
+  delete_option($opt);
+  WP_CLI::success('rollback done: ' . count($del) . ' redirect(s) deleted, ' . (count($ids) - count($del)) . ' already gone.');
+  return;
+}
+
 
 // Targets must be published posts on prod. Staging is an older clone, so a missing target there is a warning only.
 foreach ($rules as $src => [$cmp, $code, $slug]) {
