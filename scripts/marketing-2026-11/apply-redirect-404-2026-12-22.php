@@ -21,12 +21,24 @@ $opt = 'dti_redirect_404_20261222';
 if ($rollback) {
   $ids = array_values(array_filter(array_map('intval', (array) get_option($opt, [])), fn($i) => $i > 0));
   if (!$ids) { WP_CLI::success('Nothing to roll back (no recorded redirect IDs).'); return; }
-  $log('rollback: delete redirect IDs ' . implode(',', $ids));
+  $exists = fn($id) => (bool) \RankMath\Redirections\DB::get_redirection_by_id($id);
+  $del = [];
+  foreach ($ids as $id) {
+    if (!$exists($id)) { $log("#$id is already gone (deleted by hand?) — counted as rolled back"); continue; }
+    $del[] = $id;
+  }
+  $log('rollback: delete redirect IDs ' . ($del ? implode(',', $del) : '(none)'));
   if ($dry) return;
-  $n = \RankMath\Redirections\DB::delete($ids);
-  if ((int) $n !== count($ids)) WP_CLI::warning("deleted $n of " . count($ids) . ' — check Rank Math → Redirections.');
+  if ($del) \RankMath\Redirections\DB::delete($del);
+  // Check what is really gone. The option is the only record of what this script made: keep the IDs that are
+  // still there, so the rollback can be re-run, and drop the option only when every recorded ID is gone.
+  $left = array_values(array_filter($ids, $exists));
+  if ($left) {
+    update_option($opt, $left, false);
+    WP_CLI::error('rollback incomplete: still present #' . implode(', #', $left) . " — kept in option $opt; fix the cause and re-run rollback.");
+  }
   delete_option($opt);
-  WP_CLI::success("rollback done: $n redirect(s) deleted.");
+  WP_CLI::success('rollback done: ' . count($del) . ' redirect(s) deleted, ' . (count($ids) - count($del)) . ' already gone.');
   return;
 }
 
