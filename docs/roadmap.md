@@ -12,10 +12,10 @@ Perubahan konten blog yang sudah tayang dinilai 28 hari sesudah prod. Blog siaga
 - [x] BLE1 · Evaluasi CTA lead magnet 5663/5165 (datasan) — **due 19 Des** · amon-dti-marketing · ✅ *(selesai 19 Des: CTA 5663 diganti, LIVE 20:51 WIB; 5165 diukur ulang 16 Jan 2027; tanpa rollback)*
 - [ ] BLE2 · Evaluasi 4 minggu pilot Humanizer batch 1 & 2 — **due 23 Des** · amon-dti-marketing · ⬜ *(digeser dari 20 Des: jendela 4 minggu sejak 22 Nov berakhir 19–20 Des, data GSC lengkap ±2–3 hari sesudahnya; dinilai Rab 23 Des bersama S2 dti-growth)*
 - [ ] BLE3 · Evaluasi CTA SIPNAP 5527 dan posisi tautan PSrE/EUDR 26 Nov — **due 24 Des** · amon-dti-marketing · ⬜
-- [ ] BLE4 · Evaluasi title/meta post 5301 (TTE vs basah) — **due 25 Des** · amon-dti-marketing · ⬜
-- [ ] BLE5 · Evaluasi CTA lead magnet post 5697 (SATUSEHAT) — **due 29 Des** · amon-dti-marketing · ⬜
-- [ ] BLE6 · Evaluasi tautan internal DHealth SIMRS (5 artikel) — **due 31 Des** · amon-dti-marketing · ⬜
-- [ ] BLE7 · Evaluasi CTA lead magnet post 5233 (migrasi SIMRS) — **due 2027-01-01** · amon-dti-marketing · ⬜
+- [x] BLE4 · Evaluasi title/meta post 5301 (TTE vs basah) — **due 25 Des** · amon-dti-marketing · ✅ *(digabung ke S4 DTI-Growth, 24 Des: evaluasi dikerjakan amon-dti-marketing di kartu itu)*
+- [x] BLE5 · Evaluasi CTA lead magnet post 5697 (SATUSEHAT) — **due 29 Des** · amon-dti-marketing · ✅ *(digabung ke S5 DTI-Growth, 24 Des: evaluasi dikerjakan amon-dti-marketing di kartu itu)*
+- [x] BLE6 · Evaluasi tautan internal DHealth SIMRS (5 artikel) — **due 31 Des** · amon-dti-marketing · ✅ *(digabung ke S6 DTI-Growth, 24 Des: evaluasi dikerjakan amon-dti-marketing di kartu itu)*
+- [x] BLE7 · Evaluasi CTA lead magnet post 5233 (migrasi SIMRS) — **due 2027-01-01** · amon-dti-marketing · ✅ *(digabung ke S7 DTI-Growth, 24 Des: evaluasi dikerjakan amon-dti-marketing di kartu itu)*
 - [ ] BLE8 · Evaluasi tautan internal kueri posisi 11–20 (8 artikel) — **due 2027-01-10** · amon-dti-marketing · ⬜
 - [ ] BLE9 · Evaluasi title/meta post 5165 (UU PDP), opsi A — **due 2027-01-18** · amon-dti-marketing · ⬜ *(LIVE prod 21 Des 08:25 WIB, jendela CTR 28 hari; rollback: apply-title-5165.php lewat wp eval-file di kontainer dti-blog-wp dengan `rollback prod`, hanya dengan ACC Nico; CTA 5165 diukur ulang 16 Jan (BLE1), jadi efek CTR dan konversi bercampur)*
 
