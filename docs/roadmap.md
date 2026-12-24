@@ -10,8 +10,8 @@ Rincian tiap butir (jam tayang, baseline, rollback): `/home/nico/AMON-Vault/2-AM
 Perubahan konten blog yang sudah tayang dinilai 28 hari sesudah prod. Blog siaga menjalankan rollback bila evaluasi gagal dan Nico memilih membatalkan.
 
 - [x] BLE1 · Evaluasi CTA lead magnet 5663/5165 (datasan) — **due 19 Des** · amon-dti-marketing · ✅ *(selesai 19 Des: CTA 5663 diganti, LIVE 20:51 WIB; 5165 diukur ulang 16 Jan 2027; tanpa rollback)*
-- [ ] BLE2 · Evaluasi 4 minggu pilot Humanizer batch 1 & 2 — **due 23 Des** · amon-dti-marketing · ⬜ *(digeser dari 20 Des: jendela 4 minggu sejak 22 Nov berakhir 19–20 Des, data GSC lengkap ±2–3 hari sesudahnya; dinilai Rab 23 Des bersama S2 dti-growth)*
-- [ ] BLE3 · Evaluasi CTA SIPNAP 5527 dan posisi tautan PSrE/EUDR 26 Nov — **due 24 Des** · amon-dti-marketing · ⬜
+- [x] BLE2 · Evaluasi 4 minggu pilot Humanizer batch 1 & 2 — **due 23 Des** · amon-dti-marketing · ✅ *(digeser dari 20 Des: jendela 4 minggu sejak 22 Nov berakhir 19–20 Des, data GSC lengkap ±2–3 hari sesudahnya; dinilai Rab 23 Des bersama S2 dti-growth; selesai: laporan 3-Projects/DTI-Blog/pilot-humanizer-2026-11/Evaluasi-Utama-2026-12-23.md; tindak lanjut 4989 dan 576 dipindah ke BLB8)*
+- [x] BLE3 · Evaluasi CTA SIPNAP 5527 dan posisi tautan PSrE/EUDR 26 Nov — **due 24 Des** · amon-dti-marketing · ✅ *(selesai 24 Des: CTA dan kedua tautan dipertahankan, tanpa rollback; laporan 2-AMON-Group/DTI/Sprint-2026-12-18/Evaluasi-CTA-SIPNAP-Tautan-EUDR-PSrE-2026-12-24.md; kembar S3 DTI-Growth sudah ditutup)*
 - [x] BLE4 · Evaluasi title/meta post 5301 (TTE vs basah) — **due 25 Des** · amon-dti-marketing · ✅ *(digabung ke S4 DTI-Growth, 24 Des: evaluasi dikerjakan amon-dti-marketing di kartu itu)*
 - [x] BLE5 · Evaluasi CTA lead magnet post 5697 (SATUSEHAT) — **due 29 Des** · amon-dti-marketing · ✅ *(digabung ke S5 DTI-Growth, 24 Des: evaluasi dikerjakan amon-dti-marketing di kartu itu)*
 - [x] BLE6 · Evaluasi tautan internal DHealth SIMRS (5 artikel) — **due 31 Des** · amon-dti-marketing · ✅ *(digabung ke S6 DTI-Growth, 24 Des: evaluasi dikerjakan amon-dti-marketing di kartu itu)*
@@ -31,6 +31,7 @@ Brief datang dari amon-dti-marketing; blog mengerjakan di staging lalu meminta A
 
 - [x] BLB6 · Redirect 404 lama di blog: 7× 301 + 5 aturan 410 (Rank Math), usulan amon-dti-marketing 22 Des — **due 2026-12-22** · amon-dti-blog · ✅ *(LIVE prod 22 Des 18:02 WIB, ACC Nico "Go prod sekarang"; skrip apply-redirect-404-2026-12-22.php, rollback `rollback prod`; backup backups/prod-full-sebelum-redirect-404-20261222-1802.sql.gz; fido2-webauthn-u2f-enterprise masih slug draf 5011: hapus redirect-nya sebelum 5011 diterbitkan)*
 - [x] BLB7 · Title/meta post 5527 (SIPNAP), opsi A, S11 amon-dti-marketing — **due 2026-12-28** · amon-dti-blog · ✅ *(LIVE prod 24 Des 20:37 WIB, ACC Nico "Tayangkan sekarang"; skrip apply-title-5527.php, rollback `rollback prod`; backup backups/prod-full-sebelum-title-5527-20261224-2037.sql.gz; evaluasi CTR 28 hari oleh amon-dti-marketing)*
+- [ ] BLB8 · Pilot Humanizer: pulihkan prosa lama 4989 (uji balik) dan 576, sesuai pilihan Nico atas evaluasi BLE2 — **due 2027-01-08** · amon-dti-blog · ⏸ *(tunggu pilihan Nico; pertanyaannya di Paket-Pilihan-Nico-2026-12-23.md milik amon-dti-marketing, rekomendasi A uji balik 4989 + pulihkan 576; eksekusi lewat staging lalu ACC prod)*
 
 ## L0-KONTEN — Stok draf dan pembaruan artikel
 
@@ -38,7 +39,7 @@ Kerja malam 23 Des (keputusan 309): draf artikel Februari dan pembaruan artikel 
 
 - [ ] BLC1 · Draf artikel Februari F1 (GeoAI plasma), F2 (TTE dokumen kesehatan), F3 (ITAD ganti perangkat) + review fakta terpisah — **due 2027-01-15** · amon-dti-blog · 🟡 *(draf + review fakta selesai 23 Des, menunggu jawaban tim produk; F4 audit SATUSEHAT diganti pembaruan artikel lama karena bersaing dengan post yang tayang)*
 - [ ] BLC2 · Koreksi rujukan regulasi di artikel tayang, C4 butir 1 (Permenkes 24/2022 Ps. 39/42) dan 2 (PMK 78/2024) — **due 2027-01-08** · amon-dti-blog · 🟡 *(skrip apply-koreksi-regulasi-c4.php, 8 post; staging + review lolos 23 Des; butir 2 PMK 134 tidak ada di post tayang; prod butuh ACC Nico)*
-- [ ] BLC3 · Daftar artikel lama (trafik turun / regulasi berubah) + draf pembaruan, termasuk audit kesiapan SATUSEHAT — **due 2027-01-15** · amon-dti-blog · 🟡
+- [ ] BLC3 · Daftar artikel lama (trafik turun / regulasi berubah) + draf pembaruan, termasuk audit kesiapan SATUSEHAT — **due 2027-01-15** · amon-dti-blog · 🟡 *(daftar + draf pembaruan jadi 23 Des; sisa: draf 5605 tunggu konfirmasi tim DHealth (6 modul, 10 resource), draf 5544 tunggu posisi Datasan; eksekusi SATUSEHAT lewat BLC5, kutipan AI lewat BLC6)*
 - [x] BLC4 · Hapus catatan editor yang ikut tayang (6 post, 11 kalimat) — **due 2026-12-31** · amon-dti-blog · ✅ *(LIVE prod 23 Des 07:40 WIB, ACC Nico "Rilis 6 artikel sekarang" di amon-dti-blog; main 230cd19; backup backups/prod-full-sebelum-catatan-editor-20261223-0738.sql.gz; rollback `rollback prod`)*
 - [ ] BLC5 · Pembaruan SIMRS/SATUSEHAT, Permenkes 82/2013 dicabut Permenkes 6/2026 (7 post) — **due 2027-01-02** · amon-dti-blog · 🟡 *(skrip apply-pembaruan-simrs-satusehat.php; g1 siap ACC, g1b 5605 tunggu DHealth, g2 mulai 1 Jan)*
 - [ ] BLC6 · Audit kutipan AI bagian (d): 7B, 6, 9, 11 (4 post) — **due 2027-01-25** · amon-dti-blog · 🟡 *(skrip apply-kutipan-ai-blog.php; 9E tunggu PDF POJK 21/2023; 11B tunggu posisi Datasan)*
