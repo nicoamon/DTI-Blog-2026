@@ -2,7 +2,7 @@
 
 <!-- kanban workspace=AMON board=DTI-Website keyPrefix=DTIB source=dti-blog/docs/roadmap.md -->
 
-Hari ini: 23 Des 2026. ID kartu berawalan BL karena papan DTI-Website dipakai bersama situs (pilihan Nico 17 Des). Pemilik repo: amon-dti-blog. Pemilik ukur/evaluasi: amon-dti-marketing.
+Hari ini: 24 Des 2026. ID kartu berawalan BL karena papan DTI-Website dipakai bersama situs (pilihan Nico 17 Des). Pemilik repo: amon-dti-blog. Pemilik ukur/evaluasi: amon-dti-marketing.
 Rincian tiap butir (jam tayang, baseline, rollback): `/home/nico/AMON-Vault/2-AMON-Group/DTI/_reminders.md`.
 
 ## L0-EVAL — Evaluasi perubahan yang sudah LIVE
@@ -30,6 +30,7 @@ Brief datang dari amon-dti-marketing; blog mengerjakan di staging lalu meminta A
 - [x] BLB5 · Event GA4 cta_leadmagnet_click (post, resource) di tema blog — **due 2026-12-19** · amon-dti-blog · ✅ *(LIVE prod 19 Des 21:08 WIB, ACC Nico; custom dimension GA4 didaftarkan di sisi marketing)*
 
 - [x] BLB6 · Redirect 404 lama di blog: 7× 301 + 5 aturan 410 (Rank Math), usulan amon-dti-marketing 22 Des — **due 2026-12-22** · amon-dti-blog · ✅ *(LIVE prod 22 Des 18:02 WIB, ACC Nico "Go prod sekarang"; skrip apply-redirect-404-2026-12-22.php, rollback `rollback prod`; backup backups/prod-full-sebelum-redirect-404-20261222-1802.sql.gz; fido2-webauthn-u2f-enterprise masih slug draf 5011: hapus redirect-nya sebelum 5011 diterbitkan)*
+- [x] BLB7 · Title/meta post 5527 (SIPNAP), opsi A, S11 amon-dti-marketing — **due 2026-12-28** · amon-dti-blog · ✅ *(LIVE prod 24 Des 20:37 WIB, ACC Nico "Tayangkan sekarang"; skrip apply-title-5527.php, rollback `rollback prod`; backup backups/prod-full-sebelum-title-5527-20261224-2037.sql.gz; evaluasi CTR 28 hari oleh amon-dti-marketing)*
 
 ## L0-KONTEN — Stok draf dan pembaruan artikel
 
