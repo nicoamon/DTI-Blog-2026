@@ -147,8 +147,13 @@ foreach ($posts as $id => [$slug, $changes]) {
   $faq = $faqOk($out);
   if ($faq === null) { WP_CLI::warning("$id: FAQ block JSON would not decode after the change — nothing written for this post"); continue; }
   if ($faq) WP_CLI::log("$id: FAQ block JSON valid after the change ($faq block)");
+  // An existing backup is the older original (a previous partial run). It is only still valid if applying every change to
+  // it gives the content this run would write; otherwise the post was edited since, and rollback (line ~131) would refuse.
+  if (metadata_exists('post', $id, $metaKey)) {
+    $prev = (string) get_post_meta($id, $metaKey, true);
+    if ($prev === '' || $apply($prev, $changes)[0] !== $out) { WP_CLI::warning("$id: post was edited after the backup was taken — nothing written for this post; roll back or fix by hand first"); continue; }
+  }
   if (!$dry) {
-    // An existing backup is the older original (a previous partial run): keep it.
     if (!metadata_exists('post', $id, $metaKey) && !add_post_meta($id, $metaKey, wp_slash($c), true)) WP_CLI::error("$id: backup meta could not be written — run stopped, this post not changed");
     if (!metadata_exists('post', $id, $metaKey) || get_post_meta($id, $metaKey, true) === '') WP_CLI::error("$id: backup meta is empty — run stopped, this post not changed");
     $write($id, $out);
