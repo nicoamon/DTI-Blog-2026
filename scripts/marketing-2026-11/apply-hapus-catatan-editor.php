@@ -108,8 +108,9 @@ $faqOk = static function (string $c): ?int {
 $purge = static function (int $id): void {
   if (class_exists('WPO_Page_Cache') && method_exists('WPO_Page_Cache', 'delete_single_post_cache')) {
     if (WPO_Page_Cache::delete_single_post_cache($id)) WP_CLI::log("$id: WP-Optimize page cache for this post purged");
-    else WP_CLI::log("$id: no WP-Optimize page cache to purge (or the purge failed) — check the public page");
-  } else WP_CLI::log("$id: WP-Optimize page cache not active — nothing to purge");
+    // WP-Optimize returns false both when no cache file existed and when the delete failed: warn so a failure is not missed.
+    else WP_CLI::warning("$id: WP-Optimize page cache purge returned false (no cached page, or the purge failed) — check the public page");
+  } else WP_CLI::warning("$id: WP-Optimize page cache API not found — purge by hand and check the public page");
 };
 $write = static function (int $id, string $content): void { // stops the run on failure; posts already logged as done stay written
   $r = wp_update_post(['ID' => $id, 'post_content' => wp_slash($content)], true);
