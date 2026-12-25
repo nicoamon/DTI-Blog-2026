@@ -141,7 +141,8 @@ foreach ($posts as $id => [$slug, $changes]) {
   [$out, $done, $msg] = $apply($c, $changes);
   foreach ($msg as $m) strpos($m, 'already applied') !== false ? WP_CLI::log("$id: $m") : WP_CLI::warning("$id: $m");
   if ($out === null) { WP_CLI::warning("$id: ambiguous — nothing written for this post"); continue; }
-  if (!$done) { WP_CLI::log("$id: nothing to change"); continue; }
+  // A re-run after a write whose purge failed must still clear the cached page.
+  if (!$done) { WP_CLI::log("$id: nothing to change"); if (!$dry) $purge($id); continue; }
   $faq = $faqOk($out);
   if ($faq === null) { WP_CLI::warning("$id: FAQ block JSON would not decode after the change — nothing written for this post"); continue; }
   if ($faq) WP_CLI::log("$id: FAQ block JSON valid after the change ($faq block)");
