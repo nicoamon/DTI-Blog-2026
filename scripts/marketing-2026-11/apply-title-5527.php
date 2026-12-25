@@ -52,6 +52,10 @@ if ($rollback) {
 }
 // Purge here too: a first run may have written the meta but failed to purge, and a re-run must clear the cache.
 if ($ot === $t && $od === $d) { WP_CLI::log(($dry ? '[dry] ' : '') . "$id title/meta already set"); $purge(); return; }
+// A backup means this script already ran. If title/meta no longer hold our values, the team changed them since: writing now
+// would overwrite their edit and keep the older backup (rollback would then restore a value two edits back). Needs `force`.
+$hasBackup = metadata_exists('post', $id, '_dti_prev_rank_math_title') || metadata_exists('post', $id, '_dti_prev_rank_math_description');
+if ($hasBackup && !in_array('force', $args ?? [], true)) WP_CLI::error("$id title/meta were changed after this script ran (current title: '$ot') — not overwritten. Roll back first, or append `force` to overwrite anyway (the old backup is kept).");
 // Audit trail: a write outside staging says so, with the host and both values before and after.
 if ($host !== 'dti.amon.id') WP_CLI::warning(($dry ? '[dry] ' : '') . "PROD run on host '$host' (needs Nico's ACC): title '$ot' -> '$t' | meta '$od' -> '$d'");
 if (!$dry) {
