@@ -2,14 +2,16 @@
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
 /** 25 Des 2026 (BLC7): NIST SP 800-88 Rev. 2 corrections, "Degaussing vs Shredding" link cleanup and removal of the
  *  "tersertifikasi" claim (briefs of amon-dti-marketing 24 and 25 Des, legal review of amon-na-legal 24 Des, par. 4 and 7).
- *  Only post_content changes, by exact string replacement. Title, slug, headings and SEO meta are never touched. Every
+ *  Only post_content changes, by exact string replacement. Title, slug and SEO meta are never touched, and
+ *  only one heading changes: 5223 "Penghancuran fisik" (marketing 25 Des), with an explicit id = slug of the old text. Every
  *  sentence before/after: vault DTI/Sprint-2026-12-18/Paket-BLC7-NIST-Rev2-2026-12-25.md.
  *  SCOPE
  *    1. NIST Rev. 2: 5189, 5197, 5223, 5305, 5544, 5670, 5165 (5165 also PP 33/2026 Pasal 86-88), tables and FAQ in 5622
  *       and 5713, "Rev. 1" in 5309 and 5225.
  *    2. Links: 5878, 6015 old slug -> 5223; link text in 5189, 5197, 5305, 5309, 5544 = title of 5223; 5223 no longer links itself.
  *    3. "tersertifikasi": title of the dti-product-cta box in 14 posts, link text in 5165 and 5166, degaussing link in 5309 and 5544,
- *       and the group "sertifikat" (8 posts, see $grup; can be dropped as a whole).
+ *       and the group "sertifikat" (8 posts, see $grup; can be dropped as a whole; approved by marketing 25 Des). Also link text in
+ *       4805, the box title in 5166, and "dari DTI" dropped from the box link in 13 posts.
  *  SOURCES (read in full text 25 Des 2026)
  *    NIST SP 800-88r2 (Sep 2025): 3.1.2 degaussing = purge, not an approved destroy technique; 3.1.3 "Pulverize and shred
  *      techniques for ISM should be avoided for anything but the lowest security categories of data"; 4.3 and Fig. 1 decision flow.
@@ -48,6 +50,7 @@ $notBefore = [5165 => '2027-01-18']; // id => first day a write is allowed, Asia
 $drafts = [5164, 5166];
 
 $cta = ['<strong>Butuh pemusnahan data yang tersertifikasi?</strong>', '<strong>Perlu memusnahkan data di HDD atau SSD?</strong>'];
+$ctaLink = ['<strong>jasa pemusnahan data HDD dan SSD dari DTI</strong></a>', '<strong>jasa pemusnahan data HDD dan SSD</strong></a>'];
 $jasaLink = ['<strong>jasa pemusnahan data tersertifikasi</strong>', '<strong>jasa pemusnahan data</strong>'];
 $degaussLink = ['>Jasa degaussing on-site tersertifikasi</a>', '>Jasa degaussing on-site</a>'];
 $bacaJuga = ['>Degaussing vs Shredding: Cara Memusnahkan Data HDD dan SSD</a></li>', '>Degaussing vs Penghancuran Fisik vs Crypto-Erase: Panduan</a></li>'];
@@ -65,6 +68,7 @@ $posts = [ // id => [slug, [label => [old, new], …]]
       "tingkat Purge atau Destroy umumnya menjadi batas minimal. NIST Rev. 2 menyarankan shredding dihindari kecuali untuk data berkategori keamanan terendah. Karena itu, untuk data nasabah kami menyarankan purge yang terverifikasi sebelum penghancuran fisik. Saran ini berbeda dari Gambar 1 NIST Rev. 2, yang langsung mengarah ke Destroy untuk media yang tidak dipakai lagi dan untuk data berkategori tinggi yang keluar dari kendali organisasi. Untuk mengikuti alur NIST, lanjutkan ke Destroy. $ssdFaq</p>"],
     'Baca juga' => $bacaJuga,
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   5197 => ['data-sanitization-rumah-sakit-lindungi-data-pasien', [
     'Rev. 2' => ['<td>NIST SP 800-88 Rev. 1</td>', '<td>NIST SP 800-88 Rev. 2</td>'],
@@ -78,6 +82,7 @@ $posts = [ // id => [slug, [label => [old, new], …]]
       'Pilihan yang lebih andal adalah cryptographic erase atau perintah secure erase bawaan perangkat, lalu penghancuran fisik bila kebijakan rumah sakit mensyaratkannya. Bila SSD rusak sehingga purge tidak bisa dijalankan, FAQ NIST mengarahkan ke insinerasi atau peleburan untuk data berkategori menengah dan tinggi.'],
     'Baca juga' => $bacaJuga,
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   5223 => ['degaussing-vs-penghancuran-fisik-vs-crypto-erase', [
     'snippet' => ['gunakan crypto-erase pada drive terenkripsi penuh atau penghancuran fisik dengan ukuran partikel kecil. Penghancuran fisik berlaku untuk semua media, namun menghilangkan opsi penggunaan ulang.</div>',
@@ -85,6 +90,8 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'Rev. 2' => ['<strong>NIST SP 800-88 Rev. 1</strong>', '<strong>NIST SP 800-88 Rev. 2</strong>'],
     'Destroy definition' => ['<em>Destroy</em> (media tidak lagi dapat digunakan sama sekali). Ketiga metode yang kita bahas jatuh pada tingkatan yang berbeda.',
       '<em>Destroy</em> (data tidak dapat dipulihkan dan media tidak lagi dapat digunakan). Degaussing dan crypto-erase tergolong Purge, sedangkan penghancuran fisik tergolong Destroy.'],
+    'heading' => ['<h3>Penghancuran fisik: paling universal, paling final</h3>',
+      '<h3 id="penghancuran-fisik-paling-universal-paling-final">Penghancuran fisik: kapan dipakai dan apa batasnya</h3>'],
     'physical destruction' => ['Namun ukuran partikel menentukan efektivitasnya. Pada HDD, potongan berukuran sentimeter sudah cukup karena data tersebar di seluruh permukaan piringan. Pada SSD, satu chip NAND seukuran kuku dapat menampung ratusan gigabita; potongan sebesar itu masih berpotensi dibaca secara forensik. Karena itu penghancuran SSD menuntut ukuran partikel yang jauh lebih kecil.',
       'Namun hasilnya bergantung pada teknik dan ukuran partikel. NIST Rev. 2 menyarankan shredding dan pulverisasi dihindari kecuali untuk data berkategori keamanan terendah, karena kerapatan data pada media modern bisa membuat teknik itu tidak efektif. Pada SSD, satu chip NAND seukuran kuku dapat menampung ratusan gigabita, sehingga potongan yang terlalu besar masih berpotensi dibaca secara forensik.'],
     'self link' => ['Pembahasan lebih rinci mengenai perbandingan dua metode ini dapat Anda baca pada artikel <a href="/blog/degaussing-vs-penghancuran-fisik-vs-crypto-erase/">Degaussing vs Shredding: Cara Memusnahkan Data HDD dan SSD</a>.</p>',
@@ -98,6 +105,7 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'FAQ SSD' => ['Untuk SSD, gunakan crypto-erase melalui perintah sanitasi bawaan perangkat atau penghancuran fisik dengan ukuran partikel kecil.',
       'Untuk SSD, gunakan crypto-erase melalui perintah sanitasi bawaan perangkat, lalu penghancuran fisik bila kebijakan Anda mensyaratkannya.'],
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   5305 => ['degausser-vs-shredder-vs-software-wipe', [
     'Rev. 2' => ['NIST SP 800-88 Rev. 1, <em>Guidelines for Media Sanitization</em>.', 'NIST SP 800-88 Rev. 2, <em>Guidelines for Media Sanitization</em>.'],
@@ -128,6 +136,7 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'FAQ broken disk' => ['Gunakan degaussing untuk HDD magnetik atau shredding untuk semua jenis media, lalu pastikan nomor seri',
       'Gunakan degaussing untuk HDD magnetik. Untuk SSD rusak berisi data berkategori menengah dan tinggi, FAQ NIST mengarahkan ke insinerasi atau peleburan. Pastikan nomor seri'],
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   5544 => ['nist-sp-800-88-vs-ieee-2883-standar-sanitasi-data', [
     'snippet' => ['NIST SP 800-88 adalah pedoman sanitasi media dari pemerintah AS (2014) dengan kerangka Clear, Purge, Destroy. IEEE 2883-2022 adalah standar teknis yang lebih baru, dirancang untuk media modern seperti SSD NVMe.',
@@ -159,6 +168,7 @@ $posts = [ // id => [slug, [label => [old, new], …]]
       'Revisi 2 (September 2025) kini merujuk ke IEEE 2883 untuk teknik per jenis media.'],
     'degaussing link' => $degaussLink,
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   5670 => ['decommissioning-server-storage-checklist-keamanan-data', [
     'purge first' => ['tidak dapat dijangkau dari sistem operasi. Perbandingan metodenya',
@@ -172,6 +182,7 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'FAQ format' => ['Untuk HDD minimal diperlukan overwrite terverifikasi. Untuk SSD dan NVMe, gunakan perintah sanitize bawaan firmware atau crypto-erase.',
       'Untuk HDD yang keluar dari organisasi, gunakan perintah sanitize bawaan firmware, karena overwrite biasa hanya tergolong Clear. Untuk SSD dan NVMe, gunakan perintah sanitize bawaan firmware atau crypto-erase. Untuk data berkategori tinggi, Gambar 1 NIST Rev. 2 mengarah ke Destroy.'],
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   5165 => ['kewajiban-pemusnahan-data-pribadi-uu-pdp', [
     'PP 33 Pasal 87' => ['Artinya organisasi perlu tahu persis data siapa yang dimusnahkan, kapan, dan dari media apa.</p>',
@@ -205,20 +216,24 @@ $posts = [ // id => [slug, [label => [old, new], …]]
       'perbandingan <a href="/blog/degaussing-vs-penghancuran-fisik-vs-crypto-erase/">degaussing vs penghancuran fisik vs crypto-erase</a>'],
     'degaussing link' => $degaussLink,
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   5878 => ['pemusnahan-hard-drive-on-site-vs-off-site', [
     'old slug' => ['<a href="/blog/degaussing-vs-shredding-pemusnahan-data-hdd-ssd/">degaussing dan shredding untuk HDD dan SSD</a>',
       '<a href="/blog/degaussing-vs-penghancuran-fisik-vs-crypto-erase/">degaussing vs penghancuran fisik vs crypto-erase</a>'],
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   6015 => ['alat-degausser-cara-memilih-kapasitas-media-bukti', [
     'old slug' => ['<a href="/blog/degaussing-vs-shredding-pemusnahan-data-hdd-ssd/">perbandingan degaussing dan shredding untuk HDD dan SSD</a>',
       '<a href="/blog/degaussing-vs-penghancuran-fisik-vs-crypto-erase/">perbandingan degaussing vs penghancuran fisik vs crypto-erase</a>'],
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   5225 => ['sertifikat-pemusnahan-data-fungsi-chain-of-custody', [
     'Rev. 2' => ['NIST SP 800-88 Rev. 1 <em>Guidelines for Media Sanitization</em>.', 'NIST SP 800-88 Rev. 2 <em>Guidelines for Media Sanitization</em>.'],
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   5622 => ['sanksi-uu-pdp-bukti-pemusnahan-data', [
     'HDD row' => ['<td>Overwrite terverifikasi (Purge), atau degaussing lalu penghancuran (Destroy)</td><td>Log overwrite per nomor seri,',
@@ -232,6 +247,7 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'FAQ HDD' => ['Untuk HDD, gunakan overwrite terverifikasi, degaussing, atau penghancuran.',
       'Untuk HDD, gunakan perintah sanitize dari firmware atau degaussing, lalu penghancuran fisik bila disyaratkan.'],
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
   5713 => ['sanitasi-data-perangkat-bekas-risiko-data-breach', [
     'sensitive row' => ['<td>Degaussing untuk media magnetik, penghancuran fisik untuk SSD dan flash</td>',
@@ -239,10 +255,17 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'FAQ broken SSD' => ['opsi yang aman adalah penghancuran fisik hingga ukuran partikel yang memadai, disertai pencatatan nomor seri dan sertifikat.</p>',
       'opsi yang aman adalah penghancuran fisik, disertai pencatatan nomor seri dan sertifikat. Untuk data berkategori menengah dan tinggi, FAQ NIST mengarahkan ke insinerasi atau peleburan.</p>'],
     'CTA' => $cta,
+    'CTA link' => $ctaLink,
   ]],
-  5860 => ['itad-alur-inventaris-aset-sertifikat-pemusnahan', ['CTA' => $cta]],
+  5860 => ['itad-alur-inventaris-aset-sertifikat-pemusnahan', ['CTA' => $cta, 'CTA link' => $ctaLink]],
   5164 => ['degaussing-vs-shredding-pemusnahan-data-hdd-ssd', ['CTA' => $cta]],
-  5166 => ['anatomi-sertifikat-pemusnahan-data', ['service link' => $jasaLink]],
+  5166 => ['anatomi-sertifikat-pemusnahan-data', [
+    'box title' => ['<strong>Butuh pemusnahan data dengan sertifikat & bukti audit?</strong>', $cta[1]],
+    'service link' => $jasaLink,
+  ]],
+  4805 => ['data-terhapus-secara-menyeluruh-dan-lebih-aman', [
+    'service link' => ['>layanan pemusnahan data tersertifikasi</a>', '>layanan pemusnahan data</a>'],
+  ]],
 ];
 // Group "sertifikat": other "tersertifikasi / bersertifikat" claims about DTI services. To drop it (marketing says no), delete
 // this block before the first prod write; after a write, roll back first, because rollback compares with the full list.
