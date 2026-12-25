@@ -1,13 +1,14 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
 /** 25 Des 2026: priority legal corrections in 3 live posts, post content only: 4584 (7 replacements: 6 items from legal, 1a = heading
- *  + text), 4536 (4) and 5303 (3).
- *  Source: vault 2-AMON-Group/DTI/Sprint-2026-12-18/Teks-Koreksi-Legal-Blog-TTE-dan-SIMRS-2026-12-25.md §1-§3 (amon-na-legal, v1.0).
+ *  + text), 4536 (7) and 5303 (7).
+ *  Source: vault 2-AMON-Group/DTI/Sprint-2026-12-18/Teks-Koreksi-Legal-Blog-TTE-dan-SIMRS-2026-12-25.md §1-§3 and §3A (amon-na-legal, v1.1).
  *    4584, 4536  a TTE that is not certified is not automatically invalid (Pasal 11 UU ITE, Pasal 59-60 PP 71/2019)
  *    5303        private hospitals must also keep health data in Indonesia (UU 17/2023 Pasal 346, PP 28/2024 Pasal 966 and 972)
  *  The new texts are legal's wording, verbatim: do not reword them here. Title, slug and meta stay. One heading changes (4584, 1a); it
  *  gets the slug of the old heading as an explicit id, as in apply-blc7-nist-rev2.php. The link to aptika.kominfo.go.id in 4584
- *  goes away with the sentence it was in. §4 and later of the source are not in this script.
+ *  goes away with the sentence it was in. §3A for 5233, 5519 and 5803, and §4 and later, are not in
+ *  this script (BLC8).
  *  RULES, BACKUP and ROLLBACK as in apply-blc7-nist-rev2.php (exact match once; own meta _dti_prev_legalprio_content).
  *  Back up the DB before a `prod` run.
  *  humanizer: humanizer-amon@1.0.0
@@ -76,6 +77,18 @@ $posts = [
       'Berdasarkan ketentuan hukum yang berlaku di atas, maka kekuatan hukum tanda tangan digital ini tidak perlu diragukan lagi.',
       'Berdasarkan ketentuan di atas, tanda tangan digital memiliki kekuatan hukum bila memenuhi syaratnya.',
     ],
+    '3A-e paragraf kedua' => [
+      'Tanda tangan digital yang diberikan pada suatu dokumen sebenarnya perlu memperhatikan beberapa faktor supaya bisa diakui kekuatan hukumnya seperti apakah tanda tangan digital tersebut sudah tersertifikasi atau tidak tersertifikasi.',
+      'Agar diakui kekuatan hukumnya, tanda tangan digital perlu memenuhi syarat dalam UU ITE. Jenisnya, tersertifikasi atau tidak, berpengaruh pada pembuktian bila dokumennya dipersoalkan.',
+    ],
+    '3A-f definisi' => [
+      'Ketika dokumen elektronik ini terdapat tanda tangan digital yang tersertifikasi, maka dokumen tersebut memiliki kekuatan hukum dan integritas yang dapat dipertanggungjawabkan di mata hukum.',
+      'Tanda tangan ini dibuat dengan sertifikat elektronik dari PSrE Indonesia, sehingga identitas calon pemilik sertifikat diperiksa dan perubahan pada dokumen dapat dideteksi.',
+    ],
+    '3A-g kesimpulan, kalimat kedua' => [
+      'Apabila anda masih meragukan kekuatan hukum tanda tangan digital, maka anda bisa meminta bantuan ke pihak ketiga yang memiliki perizinan jelas terhadap tanda tangan digital agar keabsahan dari tanda tangan digital memiliki kekuatan hukum yang sudah jelas dan pasti.',
+      'Untuk dokumen penting, kami menyarankan tanda tangan digital tersertifikasi melalui PSrE Indonesia, supaya bukti identitas penanda tangan dan keutuhan dokumennya lebih mudah disiapkan.',
+    ],
   ]],
   5303 => ['simrs-cloud-vs-on-premise', [
     '3c jawaban singkat' => [
@@ -89,6 +102,22 @@ $posts = [
     '3b FAQ kedaulatan data' => [
       'Tidak secara otomatis. PP 71/2019 mewajibkan penyelenggara sistem elektronik lingkup publik menempatkan sistem dan data pada pusat data serta pusat pemulihan bencana di wilayah Indonesia. Rumah sakit milik pemerintah karena itu perlu memastikan penyedia cloud-nya berlokasi di Indonesia, sedangkan rumah sakit swasta memiliki keleluasaan lebih besar dengan tetap tunduk pada ketentuan transfer data pribadi dalam UU PDP.',
       'Tidak, sepanjang datanya disimpan dan diproses sesuai aturan. PP 28/2024 Pasal 966 membolehkan komputasi awan dan jasa pihak lain, dengan pusat data di wilayah Indonesia. Ketentuan ini berlaku untuk rumah sakit pemerintah maupun swasta. Transfer data kesehatan ke luar negeri dibatasi untuk tujuan tertentu dan memerlukan izin Menteri Kesehatan (Pasal 972).',
+    ],
+    '3A-d FAQ Permenkes' => [
+      'Kepatuhan ditentukan oleh kapabilitas sistem dan tata kelolanya, bukan oleh lokasi fisik servernya.',
+      'Kepatuhan ditentukan oleh kapabilitas sistem dan tata kelolanya, serta lokasi datanya: PP 28/2024 Pasal 966 mensyaratkan pusat data kesehatan berada di wilayah Indonesia, baik untuk cloud maupun on-premise.',
+    ],
+    '3A-e lingkup privat' => [
+      'Penyelenggara lingkup privat memiliki keleluasaan lebih besar, namun tetap wajib menjamin akses bagi kepentingan pengawasan dan penegakan hukum.',
+      'Penyelenggara lingkup privat pada umumnya boleh memproses data di luar wilayah Indonesia, dengan tetap menjamin akses untuk pengawasan dan penegakan hukum.',
+    ],
+    '3A-f pilih on-premise' => [
+      '<strong>Pilih on-premise</strong> bila rumah sakit berstatus penyelenggara lingkup publik dengan kebijakan penempatan data yang ketat, memiliki data center dan tim operasional yang mapan, atau berlokasi di wilayah dengan konektivitas yang belum stabil.',
+      '<strong>Pilih on-premise</strong> bila kebijakan rumah sakit mengharuskan data berada di fasilitas sendiri, rumah sakit memiliki data center dan tim operasional yang mapan, atau berlokasi di wilayah dengan konektivitas yang belum stabil.',
+    ],
+    '3A-g bagan' => [
+      '<div class="r">Penyelenggara lingkup publik dengan kebijakan penempatan data ketat</div>',
+      '<div class="r">Kebijakan rumah sakit mengharuskan data di fasilitas sendiri</div>',
     ],
   ]],
 ];
