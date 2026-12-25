@@ -17,10 +17,10 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *      techniques for ISM should be avoided for anything but the lowest security categories of data"; 4.3 and Fig. 1 decision flow.
  *    NIST FAQ (16 Jul 2026): Q2 techniques per media -> IEEE 2883; Q6 single overwrite pass; Q8 degaussing; Q10 medium/high.
  *    3.2.2 (r2): cryptographic erase may not be acceptable when confidentiality must last decades.
- *    PP 33/2026: Pasal 84 (1) a, b, d; Pasal 86 (2) f-g, 87 (3)-(5), 88, 225. "Purge first" is DTI's advice, not NIST's: the text says so and names Fig. 1.
+ *    PP 33/2026 (5165 and 5622 checked by amon-na-legal 25 Des, legal review par. 12): Pasal 84 (1) a-d; Pasal 86 (2) f-g, 149 (1), 87 (3)-(5), 88, 225. "Purge first" is DTI's advice, not NIST's: the text says so and names Fig. 1.
  *  RULES: each old text must be there exactly once (or its new text exactly once = already applied). Anything else skips the
  *  whole post with a warning. The slug must match, and the status too (5164 and 5166 are drafts; on staging any status is accepted).
- *  DATE GATE: 5165 is not written before 2027-01-18 (Asia/Jakarta). `force` lifts the gate on staging only, never on prod.
+ *  DATE GATE: 5165 is not written before 2027-01-18 (Asia/Jakarta): its text says PP 33/2026 is in force. `force` lifts the gate on staging only, never on prod.
  *  BACKUP: old post_content in meta _dti_prev_blc7_content, taken before the first write. ROLLBACK restores it and removes the
  *  meta, but only if the post still holds exactly what this script wrote; otherwise the post is refused (fix by hand or use
  *  the WP revision). wp_update_post bumps post_modified; rollback does not restore that date.
@@ -185,8 +185,8 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'CTA link' => $ctaLink,
   ]],
   5165 => ['kewajiban-pemusnahan-data-pribadi-uu-pdp', [
-    'PP 33 Pasal 87' => ['Artinya organisasi perlu tahu persis data siapa yang dimusnahkan, kapan, dan dari media apa.</p>',
-      'Artinya organisasi perlu tahu persis data siapa yang dimusnahkan, kapan, dan dari media apa. PP 33/2026, yang berlaku mulai Januari 2027, merinci waktunya. Untuk data yang masa retensinya habis atau yang diperoleh atau diproses secara melawan hukum, pemberitahuan pertama dilakukan paling lambat 3 x 24 jam sebelum pemusnahan, dan pemberitahuan kedua paling lambat 3 x 24 jam setelahnya. Untuk pemusnahan atas permintaan subjek data, pemberitahuan dilakukan paling lambat 3 x 24 jam setelahnya (Pasal 87).</p>'],
+    'PP 33 Pasal 87' => ['<p>Setelah penghapusan atau pemusnahan dilakukan, <strong>Pasal 45</strong> mewajibkan pengendali data memberi tahu subjek data. Artinya organisasi perlu tahu persis data siapa yang dimusnahkan, kapan, dan dari media apa.</p>',
+      '<p><strong>Pasal 45</strong> mewajibkan pengendali data memberi tahu subjek data tentang penghapusan dan pemusnahan data pribadinya. Artinya organisasi perlu tahu persis data siapa yang dimusnahkan, kapan, dan dari media apa. PP 33/2026, yang berlaku sejak Januari 2027, merinci waktunya. Untuk pemusnahan atas permintaan subjek data, pemberitahuan dilakukan paling lambat 3 x 24 jam setelah pemusnahan. Untuk keadaan lain dalam Pasal 84 ayat (1), misalnya masa retensi habis atau data diperoleh secara melawan hukum, pemberitahuan dilakukan dua kali: paling lambat 3 x 24 jam sebelum dan paling lambat 3 x 24 jam setelah pemusnahan (Pasal 87).</p>'],
     'technique by media' => ['dan memilih metodenya menurut jenis media.</p>', 'dan memilih tekniknya menurut jenis media.</p>'],
     'SSD row' => ['<td style="padding:10px">Crypto-erase terverifikasi atau shredder khusus SSD</td>',
       '<td style="padding:10px">Crypto-erase atau perintah sanitize bawaan yang terverifikasi, lalu penghancuran fisik bila disyaratkan</td>'],
@@ -195,11 +195,11 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'purge first' => ['<p>Penghancuran fisik adalah cara paling kuat dan paling mudah dibuktikan, sehingga sering dipilih untuk data nasabah dan rekam medis. Tetapi ia bukan satu-satunya cara yang sah.</p>',
       "<p>Penghancuran fisik mudah dibuktikan secara visual, sehingga sering dipilih untuk data nasabah dan rekam medis. Tetapi ia bukan satu-satunya cara yang sah, dan NIST Rev. 2 menyarankan shredding dihindari kecuali untuk data berkategori keamanan terendah. Untuk data sensitif, kami menyarankan purge yang terverifikasi sebelum penghancuran fisik. Urutan ini saran DTI dan berbeda dari Gambar 1 NIST Rev. 2, yang langsung mengarah ke Destroy untuk media yang tidak dipakai lagi dan untuk data berkategori tinggi yang keluar dari kendali organisasi. Untuk mengikuti gambar itu, lanjutkan ke Destroy. $ssdFaq</p>"],
     'PP 33 Pasal 86' => ['sulit dipertahankan saat audit atau pemeriksaan. Minimal, simpan:</p>',
-      'sulit dipertahankan saat audit atau pemeriksaan. PP 33/2026 Pasal 86 juga mewajibkan kegiatan pemusnahan dilaporkan dalam berita acara dan diaudit secara berkala. Minimal, simpan:</p>'],
+      'sulit dipertahankan saat audit atau pemeriksaan. PP 33/2026 Pasal 86 juga mensyaratkan laporan pemusnahan dalam berita acara dan audit berkala untuk memastikan data sudah dimusnahkan secara permanen. Minimal, simpan:</p>'],
     'step 4' => ['terbitkan Berita Acara per nomor seri, lalu kirim pemberitahuan ke subjek data bila diwajibkan.</li>',
-      'terbitkan Berita Acara per nomor seri, dan beri tahu subjek data bila diwajibkan. Pasal 87 PP 33/2026 mengatur kapan pemberitahuan dilakukan sebelum dan setelah pemusnahan.</li>'],
+      'terbitkan Berita Acara per nomor seri, dan beri tahu subjek data bila diwajibkan. Dalam beberapa keadaan, Pasal 87 PP 33/2026 juga mewajibkan pemberitahuan sebelum pemusnahan, jadi periksa hal ini sebelum pelaksanaan.</li>'],
     'FAQ evidence' => ['Sangat disarankan. Berita Acara Pemusnahan dan catatan chain of custody adalah bukti kepatuhan yang akan dicari auditor dan regulator.</p>',
-      'Ya. PP 33/2026 Pasal 86 mewajibkan kegiatan pemusnahan data pribadi dilaporkan dalam berita acara. Berita Acara Pemusnahan dan catatan chain of custody adalah bukti kepatuhan yang akan dicari auditor dan regulator.</p>'],
+      'Ya. PP 33/2026 Pasal 86 mensyaratkan laporan pemusnahan data pribadi dalam berita acara. Catatan chain of custody melengkapi buktinya bila media dipindahkan sebelum dimusnahkan.</p>'],
     'PP 33 Pasal 88' => ['Boleh, tetapi tanggung jawab tetap pada pengendali data. Pastikan vendor',
       'Boleh, tetapi tanggung jawab tetap pada pengendali data. Bila vendor ditunjuk sebagai prosesor data pribadi, pengendali harus memberi tahu dan memerintahkan pemusnahan kepadanya sebelum memberi tahu subjek data (PP 33/2026 Pasal 88). Pastikan vendor'],
     'service link' => $jasaLink,
@@ -243,7 +243,7 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'broken SSD' => ['pilihan yang tersisa adalah penghancuran fisik sampai partikel kecil.</p>',
       'pilihan yang tersisa adalah penghancuran fisik. Untuk data berkategori menengah dan tinggi, FAQ NIST mengarahkan ke insinerasi atau peleburan.</p>'],
     'notification item' => ['<li>Catat pemberitahuan ke subjek data bila pemusnahan dilakukan atas permintaannya, sesuai Pasal 45.</li>',
-      '<li>Catat pemberitahuan ke subjek data tentang pemusnahan, sesuai Pasal 45, atau dasar pengecualiannya bila tidak diwajibkan.</li>'],
+      '<li>Catat pemberitahuan ke subjek data tentang pemusnahan, sesuai Pasal 45. Bila pemberitahuan itu dikecualikan, catat dasarnya menurut Pasal 50.</li>'],
     'FAQ HDD' => ['Untuk HDD, gunakan overwrite terverifikasi, degaussing, atau penghancuran.',
       'Untuk HDD, gunakan perintah sanitize dari firmware atau degaussing, lalu penghancuran fisik bila disyaratkan.'],
     'CTA' => $cta,
