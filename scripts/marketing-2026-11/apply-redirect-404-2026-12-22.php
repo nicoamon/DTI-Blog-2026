@@ -12,6 +12,8 @@ $a = $args ?? [];
 $unknown = array_diff($a, ['dry', 'rollback', 'prod', 'force']);
 if ($unknown) WP_CLI::error('Unknown argument(s): ' . implode(', ', $unknown) . ' — nothing changed. Allowed: dry, rollback, prod, force.');
 $dry = in_array('dry', $a, true); $rollback = in_array('rollback', $a, true); $prod = in_array('prod', $a, true); $force = in_array('force', $a, true);
+// `force` only means something for rollback: `force prod` without `rollback` would otherwise run the forward (writing) path.
+if ($force && !$rollback) WP_CLI::error("'force' is only valid together with 'rollback' — nothing changed.");
 $log = fn($m) => WP_CLI::log(($dry ? '[dry] ' : '') . $m);
 $host = (string) wp_parse_url(home_url(), PHP_URL_HOST);
 if (!$dry && $host !== 'dti.amon.id' && !$prod) WP_CLI::error("Host '$host' is not staging — add 'prod' (needs Nico's ACC).");
