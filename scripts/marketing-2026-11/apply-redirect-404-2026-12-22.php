@@ -12,6 +12,8 @@ $a = $args ?? [];
 $unknown = array_diff($a, ['dry', 'rollback', 'prod', 'force']);
 if ($unknown) WP_CLI::error('Unknown argument(s): ' . implode(', ', $unknown) . ' — nothing changed. Allowed: dry, rollback, prod, force.');
 $dry = in_array('dry', $a, true); $rollback = in_array('rollback', $a, true); $prod = in_array('prod', $a, true); $force = in_array('force', $a, true);
+// `force` only means something for rollback: `force prod` without `rollback` would otherwise run the forward (writing) path.
+if ($force && !$rollback) WP_CLI::error("'force' is only valid together with 'rollback' — nothing changed.");
 $log = fn($m) => WP_CLI::log(($dry ? '[dry] ' : '') . $m);
 $host = (string) wp_parse_url(home_url(), PHP_URL_HOST);
 if (!$dry && $host !== 'dti.amon.id' && !$prod) WP_CLI::error("Host '$host' is not staging — add 'prod' (needs Nico's ACC).");
@@ -38,7 +40,7 @@ $rules = [
 if ($rollback) {
   $ids = array_values(array_filter(array_map('intval', (array) get_option($opt, [])), fn($i) => $i > 0));
   if (!$ids) { WP_CLI::success('Nothing to roll back (no recorded redirect IDs).'); return; }
-  // A redirect someone edited in Rank Math (other source, code or target) is theirs now: skip it unless `force`.
+  // A redirect someone edited in Rank Math (other source, code, target or status) is theirs now: skip it unless `force`.
   $edited = function ($r) use ($rules) {
     $src = array_values((array) maybe_unserialize($r['sources'] ?? []));
     if (count($src) !== 1) return count($src) . ' sources';
@@ -50,6 +52,8 @@ if ($rollback) {
     if ((int) $r['header_code'] !== $code) return "code {$r['header_code']} instead of $code";
     $to = $code === 301 ? home_url('/' . $slug . '/') : '';
     if (untrailingslashit((string) $r['url_to']) !== untrailingslashit($to)) return "target '{$r['url_to']}'";
+    // This script only creates active redirects; one an admin deactivated (or trashed) was changed on purpose.
+    if (($r['status'] ?? '') !== 'active') return "status '" . ($r['status'] ?? '') . "' instead of 'active'";
     return '';
   };
   $exists = fn($id) => (bool) \RankMath\Redirections\DB::get_redirection_by_id($id);
