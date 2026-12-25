@@ -4,7 +4,8 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  19 Dec; K21 "Kerjakan" 21 Dec). Draft: /home/nico/AMON-Vault/3-Projects/Night-Shift/pagi/2026-12-13/e290e593d9.md
  *  humanizer: humanizer-amon@1.0.0. Title/meta only: H1, slug, body and CTA box are NOT touched. Idempotent. Original
  *  values backed up once in _dti_prev_rank_math_title / _dti_prev_rank_math_description.
- *  wp eval-file … [dry] | rollback [force]   (+ `prod` outside staging, only with Nico's ACC) */
+ *  wp eval-file … [dry] [force] | rollback [force]   (+ `prod` outside staging, only with Nico's ACC)
+ *  Forward `force` overwrites title/meta the team changed after a previous run (unlike apply-redirect-404, where force needs rollback). */
 $unknown = array_diff($args ?? [], ['dry', 'rollback', 'force', 'prod']); if ($unknown) WP_CLI::error('Unknown argument(s): ' . implode(', ', $unknown) . ' — nothing written. Allowed: dry, rollback, force, prod.');
 $dry = in_array('dry', $args ?? [], true);
 $rollback = in_array('rollback', $args ?? [], true);
@@ -52,12 +53,27 @@ if ($rollback) {
 }
 // Purge here too: a first run may have written the meta but failed to purge, and a re-run must clear the cache.
 if ($ot === $t && $od === $d) { WP_CLI::log(($dry ? '[dry] ' : '') . "$id title/meta already set"); $purge(); return; }
+// A backup means this script already ran. If title/meta no longer hold our values, the team changed them since: writing now
+// would overwrite their edit and keep the older backup (rollback would then restore a value two edits back). Needs `force`.
+// A key counts as edited only if its live value is neither ours nor its backup: an interrupted earlier run leaves the
+// original (= backup) or our value, and a key without backup still holds the original.
+$editedKeys = [];
+foreach (['rank_math_title' => [$ot, $t], 'rank_math_description' => [$od, $d]] as $k => [$live, $ours]) {
+  if ($live !== $ours && metadata_exists('post', $id, "_dti_prev_$k") && $live !== get_post_meta($id, "_dti_prev_$k", true)) $editedKeys[] = $k;
+}
+if ($editedKeys && !in_array('force', $args ?? [], true)) WP_CLI::error("$id " . implode(', ', $editedKeys) . " changed after this script ran (current title: '$ot') — not overwritten. Append `force` to overwrite anyway (the old backup is kept), or `rollback force` to restore the backup and discard the current edit.");
 // Audit trail: a write outside staging says so, with the host and both values before and after.
 if ($host !== 'dti.amon.id') WP_CLI::warning(($dry ? '[dry] ' : '') . "PROD run on host '$host' (needs Nico's ACC): title '$ot' -> '$t' | meta '$od' -> '$d'");
 if (!$dry) {
-  if (!metadata_exists('post', $id, '_dti_prev_rank_math_title')) update_post_meta($id, '_dti_prev_rank_math_title', wp_slash($ot));
-  if (!metadata_exists('post', $id, '_dti_prev_rank_math_description')) update_post_meta($id, '_dti_prev_rank_math_description', wp_slash($od));
+  // Backups first, each checked by reading it back: without a valid backup nothing live is written.
+  foreach (['rank_math_title' => $ot, 'rank_math_description' => $od] as $k => $v) {
+    if (metadata_exists('post', $id, "_dti_prev_$k")) continue;
+    add_post_meta($id, "_dti_prev_$k", wp_slash($v), true);
+    if (!metadata_exists('post', $id, "_dti_prev_$k") || get_post_meta($id, "_dti_prev_$k", true) !== $v) WP_CLI::error("$id: backup of $k could not be stored — title/meta not changed");
+  }
   update_post_meta($id, 'rank_math_title', wp_slash($t)); update_post_meta($id, 'rank_math_description', wp_slash($d)); // slashed like the backup, so a '\\' in a copied text survives
+  // update_post_meta() returns false when the value is unchanged too, so check the stored values instead.
+  if (get_post_meta($id, 'rank_math_title', true) !== $t || get_post_meta($id, 'rank_math_description', true) !== $d) WP_CLI::error("$id: title/meta not stored as sent — check Rank Math; backups are in _dti_prev_*, run `rollback force` to undo");
 }
 $purge();
 WP_CLI::success(($dry ? '[dry] ' : '') . "$id title '$ot' -> '$t' | meta " . mb_strlen($d) . ' chars');
