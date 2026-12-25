@@ -1,11 +1,13 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
-/** 25 Des 2026: legal corrections in post 5209 (tte-tersertifikasi-vs-tidak-tersertifikasi), 6 replacements in the post content only.
+/** 25 Des 2026: legal corrections in post 5209 (tte-tersertifikasi-vs-tidak-tersertifikasi), 8 replacements in the post content only.
  *  Source: vault 2-AMON-Group/DTI/Sprint-2026-12-18/Tinjauan-Legal-TTE-Perbankan-Pasal-17-2a-2026-12-25.md §5 (amon-na-legal, v1.1).
  *    5a  the two kinds of TTE are in Pasal 60 ayat (2) PP 71/2019, not Pasal 59
  *    5b  Pasal 17 ayat (2a) UU ITE: new paragraph in the legal basis section, and the whole FAQ answer about OJK
  *    5c  UU 27/2022 does not require biometric data to be processed in Indonesia (Pasal 56: transfer abroad with conditions)
  *    5d  "beban pembuktian jauh lebih ringan/berat" in the short answer and the first FAQ (recommended by legal)
+ *  Second source: Teks-Koreksi-Legal-Blog-TTE-dan-SIMRS-2026-12-25.md §8 in the same folder (amon-na-legal, v1.0), rows 5209 only:
+ *    8   the two remaining "beban pembuktian" texts, in the "Satu hal perlu diluruskan" paragraph and in the comparison table
  *  The new texts are legal's wording, verbatim: do not reword them here. Title, slug, meta and headings stay.
  *  RULES, BACKUP and ROLLBACK as in apply-blc7-nist-rev2.php (exact match once; own meta _dti_prev_tte5209_content).
  *  Back up the DB before a `prod` run.
@@ -37,11 +39,19 @@ $posts = [
       'Pasal 59 PP tersebut menyatakan tanda tangan elektronik meliputi TTE tersertifikasi dan TTE tidak tersertifikasi.',
       'Pasal 60 ayat (2) PP tersebut menyatakan tanda tangan elektronik meliputi TTE tersertifikasi dan TTE tidak tersertifikasi.',
     ],
+    '8 paragraf Satu hal perlu diluruskan' => [
+      'yang melekat padanya, dan dengan sendirinya seberapa berat beban pembuktian yang harus dipikul pihak yang mendalilkannya.',
+      'yang melekat padanya, serta bukti yang perlu disiapkan bila tanda tangannya dipersoalkan.',
+    ],
     '5b paragraf Pasal 17 ayat (2a)' => [ // inserted between the "Satu hal perlu diluruskan" paragraph and the next heading
       'PSrE: pengertian, penyelenggara, dan kenapa penting</a>.</p>' . "\n\n" . '<h2>Perbedaan praktis di lapangan</h2>',
       'PSrE: pengertian, penyelenggara, dan kenapa penting</a>.</p>' . "\n"
         . '<p>Untuk transaksi berisiko tinggi, ada aturan tersendiri. Pasal 17 ayat (2a) UU ITE, yang ditambahkan UU 1/2024, mengatur penggunaan tanda tangan elektronik yang diamankan dengan sertifikat elektronik. Contoh dalam penjelasannya adalah transaksi keuangan yang tidak dilakukan dengan tatap muka secara fisik. Kami belum menemukan peraturan pelaksana yang merinci cakupannya, jadi bank perlu menilai transaksi mana yang termasuk dan memantau perubahan PP 71/2019.</p>'
         . "\n\n" . '<h2>Perbedaan praktis di lapangan</h2>',
+    ],
+    '8 tabel posisi saat sengketa' => [
+      '<td>Beban pembuktian besar pada pihak yang mendalilkan</td>',
+      '<td>Bukti identitas dan keutuhan dokumen perlu disiapkan sendiri</td>',
     ],
     '5c data biometrik' => [
       ', termasuk memastikan penyedia yang digunakan memproses data biometrik di dalam negeri dengan kendali akses yang jelas.',
