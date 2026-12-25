@@ -59,9 +59,15 @@ if ($hasBackup && !in_array('force', $args ?? [], true)) WP_CLI::error("$id titl
 // Audit trail: a write outside staging says so, with the host and both values before and after.
 if ($host !== 'dti.amon.id') WP_CLI::warning(($dry ? '[dry] ' : '') . "PROD run on host '$host' (needs Nico's ACC): title '$ot' -> '$t' | meta '$od' -> '$d'");
 if (!$dry) {
-  if (!metadata_exists('post', $id, '_dti_prev_rank_math_title')) update_post_meta($id, '_dti_prev_rank_math_title', wp_slash($ot));
-  if (!metadata_exists('post', $id, '_dti_prev_rank_math_description')) update_post_meta($id, '_dti_prev_rank_math_description', wp_slash($od));
+  // Backups first, each checked by reading it back: without a valid backup nothing live is written.
+  foreach (['rank_math_title' => $ot, 'rank_math_description' => $od] as $k => $v) {
+    if (metadata_exists('post', $id, "_dti_prev_$k")) continue;
+    add_post_meta($id, "_dti_prev_$k", wp_slash($v), true);
+    if (!metadata_exists('post', $id, "_dti_prev_$k") || get_post_meta($id, "_dti_prev_$k", true) !== $v) WP_CLI::error("$id: backup of $k could not be stored — title/meta not changed");
+  }
   update_post_meta($id, 'rank_math_title', wp_slash($t)); update_post_meta($id, 'rank_math_description', wp_slash($d)); // slashed like the backup, so a '\\' in a copied text survives
+  // update_post_meta() returns false when the value is unchanged too, so check the stored values instead.
+  if (get_post_meta($id, 'rank_math_title', true) !== $t || get_post_meta($id, 'rank_math_description', true) !== $d) WP_CLI::error("$id: title/meta not stored as sent — check Rank Math; backups are in _dti_prev_*, run rollback to undo");
 }
 $purge();
 WP_CLI::success(($dry ? '[dry] ' : '') . "$id title '$ot' -> '$t' | meta " . mb_strlen($d) . ' chars');
