@@ -1,13 +1,14 @@
 <?php
 defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
 /** 25 Des 2026: priority legal corrections in 3 live posts, post content only: 4584 (7 replacements: 6 items from legal, 1a = heading
- *  + text), 4536 (7) and 5303 (7).
- *  Source: vault 2-AMON-Group/DTI/Sprint-2026-12-18/Teks-Koreksi-Legal-Blog-TTE-dan-SIMRS-2026-12-25.md §1-§3 and §3A (amon-na-legal, v1.1).
+ *  + text), 4536 (7) and 5303 (8).
+ *  Source: vault 2-AMON-Group/DTI/Sprint-2026-12-18/Teks-Koreksi-Legal-Blog-TTE-dan-SIMRS-2026-12-25.md §1-§3, §3A and §9A item 4
+ *  (amon-na-legal, v1.2).
  *    4584, 4536  a TTE that is not certified is not automatically invalid (Pasal 11 UU ITE, Pasal 59-60 PP 71/2019)
  *    5303        private hospitals must also keep health data in Indonesia (UU 17/2023 Pasal 346, PP 28/2024 Pasal 966 and 972)
  *  The new texts are legal's wording, verbatim: do not reword them here. Title, slug and meta stay. One heading changes (4584, 1a); it
  *  gets the slug of the old heading as an explicit id, as in apply-blc7-nist-rev2.php. The link to aptika.kominfo.go.id in 4584
- *  goes away with the sentence it was in. §3A for 5233, 5519 and 5803, and §4 and later, are not in
+ *  goes away with the sentence it was in. §3A for 5233, 5519 and 5803, and the rest of §4-§9A, are not in
  *  this script (BLC8).
  *  RULES, BACKUP and ROLLBACK as in apply-blc7-nist-rev2.php (exact match once; own meta _dti_prev_legalprio_content).
  *  Back up the DB before a `prod` run.
@@ -118,6 +119,10 @@ $posts = [
     '3A-g bagan' => [
       '<div class="r">Penyelenggara lingkup publik dengan kebijakan penempatan data ketat</div>',
       '<div class="r">Kebijakan rumah sakit mengharuskan data di fasilitas sendiri</div>',
+    ],
+    '9A-4 Permenkes Pasal 22' => [
+      'model penempatan infrastruktur. Yang diatur adalah substansinya:',
+      'model penempatan infrastruktur. Namun bila penyimpanan dikerjasamakan dengan penyelenggara sistem elektronik, Pasal 22 mensyaratkan fasilitas penyimpanan data di dalam negeri. Selain itu, yang diatur adalah substansinya:',
     ],
   ]],
 ];
