@@ -108,8 +108,8 @@ $faqOk = static function (string $c): ?int {
 $purge = static function (int $id): void {
   if (class_exists('WPO_Page_Cache') && method_exists('WPO_Page_Cache', 'delete_single_post_cache')) {
     if (WPO_Page_Cache::delete_single_post_cache($id)) WP_CLI::log("$id: WP-Optimize page cache for this post purged");
-    // WP-Optimize returns false both when no cache file existed and when the delete failed: warn so a failure is not missed.
-    else WP_CLI::warning("$id: WP-Optimize page cache purge returned false (no cached page, or the purge failed) — check the public page");
+    // WP-Optimize returns true when no cache file exists, so false means the delete really failed.
+    else WP_CLI::warning("$id: WP-Optimize page cache purge FAILED — clear the cache by hand and check the public page");
   } else WP_CLI::warning("$id: WP-Optimize page cache API not found — purge by hand and check the public page");
 };
 $write = static function (int $id, string $content): void { // stops the run on failure; posts already logged as done stay written
@@ -148,10 +148,10 @@ foreach ($posts as $id => [$slug, $changes]) {
   if ($faq === null) { WP_CLI::warning("$id: FAQ block JSON would not decode after the change — nothing written for this post"); continue; }
   if ($faq) WP_CLI::log("$id: FAQ block JSON valid after the change ($faq block)");
   // An existing backup is the older original (a previous partial run). It is only still valid if applying every change to
-  // it gives the content this run would write; otherwise the post was edited since, and rollback (line ~131) would refuse.
+  // it gives the content this run would write; otherwise the post was edited since, and the rollback check would refuse it too.
   if (metadata_exists('post', $id, $metaKey)) {
     $prev = (string) get_post_meta($id, $metaKey, true);
-    if ($prev === '' || $apply($prev, $changes)[0] !== $out) { WP_CLI::warning("$id: post was edited after the backup was taken — nothing written for this post; roll back or fix by hand first"); continue; }
+    if ($prev === '' || $apply($prev, $changes)[0] !== $out) { WP_CLI::warning("$id: post was edited after the backup was taken — nothing written for this post. Apply the remaining change(s) by hand, or, once the old backup is surely not needed, delete meta _dti_prev_catatan_content and run again"); continue; }
   }
   if (!$dry) {
     if (!metadata_exists('post', $id, $metaKey) && !add_post_meta($id, $metaKey, wp_slash($c), true)) WP_CLI::error("$id: backup meta could not be written — run stopped, this post not changed");
