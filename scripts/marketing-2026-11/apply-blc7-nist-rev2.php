@@ -177,7 +177,7 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'PP 33 Pasal 86' => ['sulit dipertahankan saat audit atau pemeriksaan. Minimal, simpan:</p>',
       'sulit dipertahankan saat audit atau pemeriksaan. PP 33/2026 Pasal 86 juga mewajibkan kegiatan pemusnahan dilaporkan dalam berita acara dan diaudit secara berkala. Minimal, simpan:</p>'],
     'step 4' => ['terbitkan Berita Acara per nomor seri, lalu kirim pemberitahuan ke subjek data bila diwajibkan.</li>',
-      'terbitkan Berita Acara per nomor seri, dan beri tahu subjek data menurut waktu di Pasal 87 PP 33/2026.</li>'],
+      'terbitkan Berita Acara per nomor seri, dan beri tahu subjek data bila diwajibkan. Pasal 87 PP 33/2026 mengatur kapan pemberitahuan dilakukan sebelum dan setelah pemusnahan.</li>'],
     'FAQ evidence' => ['Sangat disarankan. Berita Acara Pemusnahan dan catatan chain of custody adalah bukti kepatuhan yang akan dicari auditor dan regulator.</p>',
       'Ya. PP 33/2026 Pasal 86 mewajibkan kegiatan pemusnahan data pribadi dilaporkan dalam berita acara. Berita Acara Pemusnahan dan catatan chain of custody adalah bukti kepatuhan yang akan dicari auditor dan regulator.</p>'],
     'PP 33 Pasal 88' => ['Boleh, tetapi tanggung jawab tetap pada pengendali data. Pastikan vendor',
