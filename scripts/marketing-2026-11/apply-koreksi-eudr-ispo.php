@@ -6,7 +6,7 @@ defined('WP_CLI') && WP_CLI || exit; // WP-CLI only
  *  Every sentence before/after with its source: vault DTI/Sprint-2026-12-18/Paket-Koreksi-EUDR-ISPO-2026-12-25.md.
  *  SOURCES (read in full text 25 Des 2026)
  *    EUDR: Regulation (EU) 2023/1115, consolidated text of 18 Sep 2026 (CELEX 02023R1115-20260918; amended by 2024/3234,
- *      2025/2650 and Delegated Regulation 2026/2102): Art. 2(13), (15), (16), (28); 3; 4(1)-(2); 9(1)(d), (g), (h); 38(2)-(3); Annex I.
+ *      2025/2650 and Delegated Regulation 2026/2102): Art. 2(1), (13), (15), (16), (28); 3; 4(1)-(2); 7; 9(1)(d), (g), (h); 38(2)-(3); Annex I.
  *    ISPO: Perpres 16/2025 (JDIH Setneg P20284; promulgated 19 Maret 2025): Pasal 2, 3, 7, 13, 26 (stages), 28 (repeals Perpres 44/2020).
  *  RULES: each old text must be there exactly once (or its new text exactly once = already applied). Anything else skips the
  *  whole post with a warning. The slug must match and the post must be published. 5985 and 5947 do not exist on staging (there
@@ -39,10 +39,13 @@ $posts = [ // id => [slug, [label => [old, new], …]]
     'opening' => ['Ia sudah menjadi syarat akses pasar: tanpa bukti ketelusuran (traceability) sampai ke tingkat lahan, produk berisiko tertahan di pintu Eropa.',
       'Kewajiban utamanya berlaku mulai 30 Desember 2026. Sejak itu, tanpa bukti ketelusuran (traceability) sampai ke tingkat lahan, produk berisiko tertahan di pintu Eropa.'],
     'operator' => ['Perusahaan wajib menyertakan bukti geolokasi asal produk dan menjalankan uji tuntas (due diligence) sebelum barangnya masuk pasar.',
-      'Kewajiban uji tuntas (due diligence) ada pada operator, yaitu pihak yang pertama kali menempatkan produk di pasar Uni Eropa. Operator harus mengumpulkan geolokasi plot asal produk dan menyampaikan pernyataan uji tuntas sebelum barangnya masuk pasar. Karena itu pembeli di Eropa meminta datanya dari pemasok di Indonesia.'],
+      'Kewajiban uji tuntas (due diligence) ada pada operator, yaitu pihak yang pertama kali menempatkan produk di pasar Uni Eropa. Operator harus mengumpulkan geolokasi plot asal produk dan menyampaikan pernyataan uji tuntas sebelum barangnya masuk pasar. Eksportir Indonesia yang menempatkan sendiri produknya di pasar Uni Eropa juga termasuk operator. Bila yang menempatkannya importir di Eropa, importir itulah yang akan meminta datanya dari pemasok di Indonesia.'],
+    'cattle' => ['karet, dan ternak, termasuk', 'karet, dan sapi, termasuk'],
     'derived products' => ['termasuk produk turunannya.', 'termasuk produk turunan yang tercantum di lampirannya.'],
     'geolocation' => ['koordinat kebun asal produk, sampai tingkat blok atau plot;',
       'koordinat setiap plot asal produk: poligon untuk plot di atas 4 hektare, satu titik koordinat cukup untuk plot sampai 4 hektare;'],
+    'supporting data' => ['<strong>Uji tuntas dan ketelusuran rantai pasok</strong> — dokumentasi utuh dari kebun ke pabrik hingga titik ekspor.',
+      '<strong>Data pendukung uji tuntas</strong>: bukti legalitas lahan dan dokumentasi rantai pasok dari kebun ke pabrik hingga titik ekspor.'],
     'FAQ start date' => [$cutoffFaq,
       $cutoffFaq . "\n" . '<p><strong>Kapan EUDR mulai berlaku?</strong> 30 Desember 2026 untuk kewajiban utamanya. Untuk sawit, operator perseorangan serta usaha mikro dan kecil yang sudah berdiri per 31 Desember 2024 mendapat waktu sampai 30 Juni 2027. Produk sawit yang baru ditambahkan ke Lampiran I, misalnya sabun dan minyak sawit terhidrogenasi, tercakup mulai 30 Desember 2027.</p>'],
     'FAQ smallholders' => ['Kewajiban ketelusuran mengalir sepanjang rantai pasok. Pekebun dan pengumpul akan merasakan dampaknya lewat persyaratan yang diteruskan pembeli.',
@@ -51,10 +54,10 @@ $posts = [ // id => [slug, [label => [old, new], …]]
   5241 => ['pemetaan-lahan-perkebunan-ai', [
     'EUDR dates' => ['Anda sebaiknya memverifikasi status dan tenggat terkini pada sumber resmi sebelum mengunci rencana kepatuhan.',
       'Menurut jadwal terakhir, kewajiban utamanya berlaku mulai 30 Desember 2026, dan 30 Juni 2027 untuk sebagian operator mikro dan kecil. Periksa sumber resmi sebelum mengunci rencana kepatuhan.'],
-    'ISPO regulation' => ['diatur melalui Peraturan Presiden Nomor 44 Tahun 2020 tentang Sistem Sertifikasi Perkebunan Kelapa Sawit Berkelanjutan Indonesia,',
-      'diatur melalui Peraturan Presiden Nomor 16 Tahun 2025, yang mencabut Peraturan Presiden Nomor 44 Tahun 2020,'],
+    'ISPO regulation' => ['diatur melalui Peraturan Presiden Nomor 44 Tahun 2020 tentang Sistem Sertifikasi Perkebunan Kelapa Sawit Berkelanjutan Indonesia, dengan pengaturan teknis pada peraturan menteri turunannya.',
+      'diatur melalui Peraturan Presiden Nomor 16 Tahun 2025 (pengganti Peraturan Presiden Nomor 44 Tahun 2020), sedangkan pengaturan teknisnya ada pada peraturan menteri.'],
     'ISPO stages' => ['Skema ini bersifat wajib bagi pelaku usaha perkebunan kelapa sawit dengan pengaturan transisi tersendiri bagi pekebun.',
-      'Sertifikasi ini wajib bagi perusahaan perkebunan sejak 19 Maret 2025, bagi industri hilir dan bioenergi sawit mulai 19 Maret 2027, dan bagi pekebun mulai 19 Maret 2029.'],
+      'Menurut Pasal 26 Perpres ini, kewajiban sertifikasi berlaku bagi perusahaan perkebunan sejak Perpres diundangkan pada 19 Maret 2025, bagi industri hilir dan usaha bioenergi sawit mulai 19 Maret 2027, dan bagi pekebun mulai 19 Maret 2029.'],
   ]],
   5985 => ['geoai-sawit-indonesia-sensus-batas-kebun-eudr', [
     'ISPO regulation' => ['berdasarkan Perpres 44/2020', 'berdasarkan Perpres 16/2025'],
